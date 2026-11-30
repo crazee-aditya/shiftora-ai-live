@@ -90,7 +90,7 @@ try {
 
   for (const [label, response, expectedStatus, text, marker] of [
     ['home', home, 200, homeText, 'opening-mandate__title'],
-    ['engagements', engagements, 200, engagementsText, 'Command across a sovereign logistics network'],
+    ['engagements', engagements, 200, engagementsText, 'One platform powering visas across borders'],
     ['careers', careers, 200, careersText, 'Email to apply'],
     ['engagement detail', engagementDetail, 200, engagementDetailText, 'Govern the making of a city'],
     ['404', notFound, 404, notFoundText, 'This page does not exist.'],

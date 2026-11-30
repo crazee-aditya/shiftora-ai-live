@@ -5,7 +5,7 @@
     "script": "scripts/build-brand-assets.mjs",
     "scriptDigest": "7416793d7fb3f56384817abdba24457b5325e9f601fcbec00ea24479f2e1bdc2",
     "renderer": "sharp",
-    "rendererVersion": "0.35.4"
+    "rendererVersion": "0.35.6"
   },
   "sources": {
     "scripts/og-image.svg": "30e3e1548df1168e93a38b4cb8d87b908a2613feab17fb87b8fff0ecbb088ae8",

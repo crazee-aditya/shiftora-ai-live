@@ -11,7 +11,7 @@ export const RETIRED_PATHS = Object.freeze([
 ]);
 
 export const SITE_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests";
+  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://buttondown.com; upgrade-insecure-requests";
 
 export const SITE_HSTS = 'max-age=31536000';
 

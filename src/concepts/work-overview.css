@@ -1,0 +1,86 @@
+.work-page{--space-header:84px;--estate-line:rgba(241,239,231,.24);color:#f1efe7;background:#090a0a;color-scheme:dark}
+.work-page .estate-skip{background:#090a0a;border-color:#f1efe7}
+.work-page .estate-header{position:relative;z-index:2;min-height:var(--space-header)}
+.work-page .estate-header__index{color:#c3c1b9}
+.work-page .estate-footer{position:relative;z-index:2;background:#090a0a}
+.work-page .directional-arrow{fill:currentColor}
+
+.space-journey{position:relative;isolation:isolate}
+.space-stage{position:sticky;top:0;z-index:0;height:100vh;height:100lvh;margin-top:calc(-1*var(--space-header));margin-bottom:calc(var(--space-header) - 100vh);margin-bottom:calc(var(--space-header) - 100lvh);overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1400ms ease}
+.space-stage[data-ready=true]{opacity:1}
+.space-stage canvas{display:block;width:100%;height:100%}
+.space-copy{position:relative;z-index:1;overflow-x:clip}
+
+/* Wide-set capitals. The last letter's own spacing is pulled back so each line stays centred. */
+.space-title{--rest:.44em;--spread:var(--rest);margin:0;font-weight:300;line-height:1.55;letter-spacing:var(--spread);text-align:center;text-transform:uppercase;white-space:nowrap}
+.space-title span{display:block;margin-right:calc(-1*var(--spread))}
+
+.space-hero{height:calc(142svh - var(--space-header))}
+.space-hero__frame{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;height:calc(100svh - var(--space-header));padding:clamp(30px,9svh,104px) var(--estate-gutter) 0;text-align:center}
+/* --fit is the widest spacing at which the longest line still fits the screen. --ink is that line's width in ems without spacing, so update both numbers if the title's words change. */
+.space-hero h1,.work-overview h2{--fit:calc((100vw - 2*var(--estate-gutter) - var(--ink)*1em)/var(--gaps));--rest:min(.44em,var(--fit))}
+.space-hero h1{--ink:10.5;--gaps:18;font-size:clamp(20px,min(3.1vw,5.8svh),58px)}
+.space-hero p{max-width:42ch;margin:clamp(16px,2.6svh,28px) 0 0;color:#d5d2c9;font-size:clamp(16px,1.25vw,21px);line-height:1.4;text-wrap:balance}
+.space-hero a{display:inline-flex;align-items:center;gap:22px;min-height:44px;margin-top:clamp(10px,2svh,22px);border-bottom:1px solid rgba(241,239,231,.5);font-size:15px}
+.space-hero a span{transition:transform 180ms ease}
+.space-hero a:hover{border-color:currentColor}
+.space-hero a:hover span{transform:translateY(2px)}
+
+.work-overview{min-height:100svh;--card-pad:clamp(20px,1.7vw,30px);padding:0 var(--estate-gutter) 64px;scroll-margin-top:0}
+.work-overview__arrival{padding:clamp(54px,11svh,116px) 0 clamp(38px,7.5svh,78px)}
+.work-overview h2{--ink:12.9;--gaps:22;font-size:clamp(18px,min(2.3vw,4.4svh),40px)}
+.work-overview__cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:clamp(12px,1.1vw,20px);margin:0;padding:0;list-style:none}
+
+.work-card{position:relative;background:#111315;clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px),0 20px)}
+.work-card::before{position:absolute;inset:0;background:rgba(120,150,185,.13);opacity:0;transition:opacity 200ms ease;content:'';pointer-events:none}
+.work-card:hover::before,.work-card[data-open=true]::before{opacity:1}
+.work-card__face{display:flex;flex-direction:column;justify-content:space-between;gap:36px;min-height:clamp(340px,58svh,580px);padding:var(--card-pad)}
+/* A photo fills each card's face and darkens toward the words. */
+.work-card__face{position:relative;isolation:isolate;overflow:hidden}
+.work-card__face img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform 900ms cubic-bezier(.2,.7,.2,1)}
+.work-card__face::after{position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(9,10,10,.82),rgba(9,10,10,.24) 32%,rgba(9,10,10,.5) 58%,rgba(9,10,10,.94));content:'';pointer-events:none}
+.work-card:hover .work-card__face img,.work-card[data-open=true] .work-card__face img{transform:scale(1.045)}
+.work-card__face p{margin:0;padding-right:32px;color:#f1efe7;font-size:15px;line-height:1.3}
+.work-card h3{margin:0;font-size:clamp(27px,2.35vw,44px);font-weight:500;line-height:1.05;letter-spacing:-.036em}
+/* The second row is quieter, so the first four lead. */
+.work-card:nth-child(n+5) .work-card__face{min-height:clamp(230px,34svh,340px)}
+.work-card:nth-child(n+5) h3{font-size:clamp(21px,1.6vw,30px)}
+.work-card button{display:block;width:100%;padding:0;border:0;color:inherit;background:none;font:inherit;letter-spacing:inherit;text-align:left;text-wrap:balance;cursor:pointer}
+.work-card button::after{position:absolute;inset:0;content:''}
+.estate-page .work-card button:focus-visible{outline:none}
+.work-card button:focus-visible::after{outline:2px solid #f1efe7;outline-offset:-9px}
+.work-card__mark{position:absolute;top:calc(var(--card-pad) + 1px);right:var(--card-pad);width:17px;height:17px}
+.work-card__mark::before,.work-card__mark::after{position:absolute;top:8px;left:0;width:17px;height:1px;background:currentColor;content:'';transition:transform 200ms ease}
+.work-card__mark::after{transform:rotate(90deg)}
+[data-open=true] .work-card__mark::after{transform:none}
+/* The detail opens by growing from nothing, and stays out of reach of the keyboard and screen readers while shut. */
+.work-card__detail{display:grid;grid-template-rows:0fr;padding:0 var(--card-pad);visibility:hidden;transition:grid-template-rows 360ms cubic-bezier(.2,.7,.2,1),padding 360ms cubic-bezier(.2,.7,.2,1),visibility 0s 360ms}
+[data-open=true] .work-card__detail{grid-template-rows:1fr;padding:6px var(--card-pad) calc(var(--card-pad) + 4px);visibility:visible;transition-delay:0s}
+.work-card__detail p{min-height:0;overflow:hidden;margin:0;color:#e6e3da;font-size:clamp(17px,1.2vw,20px);line-height:1.4;letter-spacing:-.01em}
+
+/* As the view widens, the first title drifts apart. The second draws together as the galaxy settles. */
+@media(prefers-reduced-motion:no-preference){
+  /* The galaxy steps back as the cards arrive, so the work leads. */
+  .work-page:not(.insights-page) .space-stage[data-ready=true]{opacity:calc(1 - max(0,var(--stage-progress,0) - .68)*2.15);transition-duration:500ms}
+  .space-stage[data-ready=true]~.space-copy .space-hero__frame{opacity:calc(1 - var(--stage-progress,0)*4.2)}
+  .space-stage[data-ready=true]~.space-copy .space-hero h1{--spread:calc(var(--rest) + (var(--fit) - var(--rest))*min(1,var(--stage-progress,0)*4.2))}
+  .space-stage[data-ready=true]~.space-copy h2.space-title{--spread:calc(var(--rest) + (var(--fit) - var(--rest))*min(1,(1 - var(--stage-progress,1))*3.4));opacity:calc(var(--stage-progress,1)*3.4 - 2.4)}
+}
+@media(max-width:1023px){.work-overview__cards{grid-template-columns:1fr 1fr}.work-card__face{min-height:300px}.work-card:nth-child(n+5) .work-card__face{min-height:180px}}
+@media(max-width:700px){
+  .space-hero h1{font-size:clamp(14px,4.5vw,30px)}
+  .work-overview h2{font-size:clamp(12px,3.75vw,28px)}
+  .insights-hero .space-title{--rest:.3em}
+  .work-overview__cards{grid-template-columns:1fr;gap:10px}
+  .work-card__face,.work-card:nth-child(n+5) .work-card__face{gap:64px;min-height:0}
+  .work-card__face::after{background:linear-gradient(rgba(9,10,10,.8),rgba(9,10,10,.5) 45%,rgba(9,10,10,.88))}
+  .work-card h3,.work-card:nth-child(n+5) h3{font-size:clamp(24px,6.6vw,34px)}
+}
+/* Without the moving scene, the page is an ordinary one with no empty travel. */
+.space-journey[data-globe=off] .space-hero{height:auto}
+.space-journey[data-globe=off] .space-hero__frame{position:static;height:auto;padding-bottom:40px}
+@media(prefers-reduced-motion:reduce){
+  .work-card__face img,.work-card__detail,.space-hero a span{transition:none}
+  .space-stage{position:absolute;inset:calc(-1*var(--space-header)) 0 auto;margin:0;transition:none}
+  .space-hero{height:calc(100svh - var(--space-header))}
+}

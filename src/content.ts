@@ -6,6 +6,156 @@ export const FIRM_DESCRIPTION_CLOSE =
 
 export const ESTATE_OPENING_HEADLINE = ['Institutional', 'intelligence.'] as const;
 
+export const HOME_LEDE =
+  'We design, build and run AI systems tailored to how your enterprise works.';
+
+export const HOME_ABOUT = {
+  title: 'Every enterprise works differently. Its systems should too.',
+  body: 'As your partner, Shiftora takes the time to understand your business, then shapes each system around it.',
+} as const;
+
+export const HOME_FIRM = {
+  title: 'One team, from first idea to everyday use.',
+  body: 'Shiftora is an AI engineering company. We don’t sell packaged software. We bring together everything needed to design, build and run a system made for you.',
+  skills: [
+    { title: 'AI systems', body: 'Models, agents and assistants that support important decisions and everyday work.' },
+    { title: 'Data engineering', body: 'Scattered information brought together, so each system has data it can use.' },
+    { title: 'Software', body: 'Apps, platforms and operations tools shaped around the people who use them.' },
+    { title: 'Integration', body: 'New systems connected to the ERP, CRM and other tools you already use.' },
+  ],
+} as const;
+
+export const HOME_IMPACT = {
+  title: 'See what changes when the system fits.',
+  action: 'Explore the work',
+} as const;
+
+export const APPLICATIONS = {
+  title: ['The impact of our', 'tailored AI systems'],
+  body: 'What becomes possible when our team is put to work on challenges like these.',
+  jump: 'See our work',
+  indexTitle: ['How our tailored AI', 'has impacted industries'],
+} as const;
+
+export interface Application {
+  industry: string;
+  /** A dark grey picture of the subject, from public/photos. It never shows a client. */
+  photo: string;
+  title: string;
+  body: string;
+}
+
+/*
+ * Shiftora's own delivered work, from the October 2026 portfolio. The first four lead the page.
+ * Keep it anonymous and qualitative: no client names, countries, numbers or measured results.
+ */
+export const APPLICATION_RECORDS: Application[] = [
+  {
+    industry: 'Travel',
+    photo: 'travel',
+    title: 'One platform powering visas across borders',
+    body: 'We built the platform that powers the visa journey across countries and channels, from eligibility and documents to pricing, payment and fulfillment. Behind it, a wide network of integrations connects the systems that move each application forward.',
+  },
+  {
+    industry: 'Hospitality',
+    photo: 'hospitality',
+    title: 'Vision AI behind every guest arrival',
+    body: 'We built vision AI that inspects each property before every guest handover and writes the full report itself. Around it, we automated email, gave the operations team its own assistant and re-architected the backend.',
+  },
+  {
+    industry: 'Manufacturing',
+    photo: 'manufacturing',
+    title: 'Demand intelligence for every product',
+    body: 'We built a forecasting system that covers every product and turns expected demand into clear signals for what to reorder and when. Each cycle, it tests its own forecasts and shows the error, so planners know how far to trust them.',
+  },
+  {
+    industry: 'Legal',
+    photo: 'legal',
+    title: 'Sales intelligence at marketplace scale',
+    body: 'We built a system of AI models that scores accounts across a legal marketplace and delivers the results inside its CRM almost instantly. Automated emails and a sales assistant help a large sales floor act on the strongest opportunities.',
+  },
+  {
+    industry: 'Logistics',
+    photo: 'logistics',
+    title: 'Autonomous review that learns on the job',
+    body: 'We built an autonomous review loop for enterprise logistics. Every correction feeds back into the system, and its accuracy, measured week by week, rose as the work continued.',
+  },
+  {
+    industry: 'Insurance',
+    photo: 'insurance',
+    title: 'AI for the entire underwriting paper trail',
+    body: 'We built document intelligence for the paperwork at the heart of underwriting. It reads proposal forms, quotes and supporting documents, then turns them into information teams can use.',
+  },
+  {
+    industry: 'Education',
+    photo: 'education',
+    title: 'Support infrastructure built for scale',
+    body: 'We built the infrastructure that handles incoming questions at scale. It resolves routine requests from start to finish, and passes the rest to a counselor with the full context attached.',
+  },
+  {
+    industry: 'Consumer goods',
+    photo: 'consumer-goods',
+    title: 'A sales engine built on its own data',
+    body: 'We built a custom CRM with lead scoring at its core, based on the company’s own sales data. It brings the strongest business opportunities forward and shows the sales team where to focus.',
+  },
+];
+
+/* Each point reflects how the October 2026 portfolio says an engagement runs. */
+export const PARTNER = {
+  label: 'How we work together',
+  title: 'We’re the right partner when',
+  points: [
+    { title: 'Your business doesn’t fit a standard product', body: 'We start with the people who do the work. Together, we map how it happens today, then design a system around it.' },
+    { title: 'Your existing systems need to stay in place', body: 'Your ERP and CRM can remain your systems of record. We build around them and take care of the integrations.' },
+    { title: 'You want a clear first step', body: 'You get a written scope, a timeline and a fixed price. We start with one focused phase before planning the next.' },
+    { title: 'You want to know what changed', body: 'We measure where things stand before we build. As the system runs, we compare the results with that starting point.' },
+    { title: 'You want to own what gets built', body: 'Every system is built for one client, and you own what we build for you.' },
+    { title: 'You need a partner after launch', body: 'We stay while the system is running. What the first phase changes helps us plan the next one together.' },
+  ],
+} as const;
+
+/* Keep roles general. Never hint at a client, or suggest that any particular work has been won. */
+export const CAREERS_PEOPLE = {
+  title: 'Engineers who think clearly and build well.',
+  lead: 'We’re a technology company looking for technically capable engineers with great articulation skills.',
+  body: 'You could join a small team that goes into an entire group of companies, learns how each business works and figures out where AI can help most. You’re comfortable when the answer isn’t clear, ready to do the groundwork and able to explain your thinking simply.',
+  roles: [
+    { title: 'AI engineers', body: 'Turn models and agents into systems people can rely on every day.' },
+    { title: 'Data engineers', body: 'Connect and clean scattered data, then build the pipelines AI depends on.' },
+    { title: 'Software engineers', body: 'Build the apps, tools and integrations that bring each system together.' },
+    { title: 'Field engineers', body: 'Work closely with each business and turn what you learn into a technical plan.' },
+  ],
+  apply: {
+    title: 'Send your resume and a short video',
+    body: 'In two minutes or less, show us something you’ve built and explain the hardest decision behind it. A link to the video is fine.',
+  },
+} as const;
+
+/* Buttondown's public sign-up address. "shiftora" is the newsletter's username, not a secret. */
+export const NEWSLETTER_ACTION = 'https://buttondown.com/api/emails/embed-subscribe/shiftora';
+
+export const INSIGHTS = {
+  title: ['The AI frontier,', 'every week'],
+  body: 'The AI advances worth knowing about, and what they could mean for your business.',
+  jump: 'Read this week’s brief',
+  subscribe: 'Subscribe to the newsletter',
+  earlier: 'Earlier briefs',
+  note: 'Written with AI each week from the sources linked.',
+  newsletter: {
+    title: 'A sharper view of AI, once a week',
+    body: 'One short email on the research, tools and real-world work moving AI forward.',
+    action: 'Subscribe',
+    note: 'One email a week. Unsubscribe anytime.',
+    opened: 'Finish signing up in the new tab, then confirm your email from your inbox.',
+  },
+} as const;
+
+export const HOME_CONTACT = {
+  title: 'Tell us how your business works.',
+  action: 'Request appointment',
+  href: 'https://cal.com/shiftora.ai/30min',
+} as const;
+
 export const FIRM_DESCRIPTION_HIGHLIGHTS = [
   'strategy',
   'systems',

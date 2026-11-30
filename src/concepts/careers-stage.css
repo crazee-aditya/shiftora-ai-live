@@ -1,0 +1,33 @@
+.careers-page__main{position:relative;isolation:isolate}
+.careers-page[data-concept=estate] .careers-page__main{min-height:calc(100svh - 108px)}
+.careers-stage{position:absolute;inset:-108px 0 0;z-index:-1;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 700ms ease}
+.careers-stage[data-ready=true]{opacity:1}
+.careers-stage canvas{display:block;width:100%;height:100%}
+
+/* The page has a section between its opening and its footer. */
+.careers-page[data-concept=estate]{grid-template-rows:auto auto 1fr auto}
+.careers-people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(40px,7vw,130px);padding:clamp(60px,10svh,112px) var(--gutter);border-top:1px solid var(--paper-line)}
+.careers-people h2{max-width:13ch;margin:0 0 clamp(24px,4svh,42px);font-size:clamp(36px,3.7vw,68px);font-weight:500;line-height:1;letter-spacing:-.048em;text-wrap:balance}
+.careers-people p{max-width:46ch;margin:0;font-size:clamp(16px,1.18vw,20px);line-height:1.42;letter-spacing:-.01em;text-wrap:pretty}
+.careers-people .careers-people__lead{max-width:34ch;margin-bottom:18px;font-size:clamp(20px,1.65vw,28px);line-height:1.2;letter-spacing:-.026em}
+.careers-people dl{margin:0}
+.careers-people dl>div{display:grid;grid-template-columns:minmax(10.5rem,.6fr) 1fr;gap:6px 24px;padding-block:17px;border-top:1px solid var(--paper-line)}
+.careers-people dt{font-size:clamp(18px,1.35vw,23px);font-weight:500;line-height:1.2;letter-spacing:-.024em}
+.careers-people dd{margin:0;color:#3d3d37;font-size:clamp(15px,1.08vw,18px);line-height:1.38}
+.careers-people__apply{margin-top:12px;padding:26px clamp(20px,2vw,34px);color:#f1efe7;background:#11110f;clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px))}
+.careers-people__apply h3{margin:0 0 10px;font-size:clamp(21px,1.65vw,28px);font-weight:500;line-height:1.15;letter-spacing:-.03em}
+.careers-people .careers-people__apply p{color:#d5d2c9}
+.careers-people__apply a{display:inline-flex;align-items:center;gap:12px;min-height:44px;margin-top:10px;border-bottom:1px solid currentColor;font-size:17px}
+.careers-people__apply a:focus-visible{outline:2px solid #f1efe7;outline-offset:4px}
+.careers-people__apply .directional-arrow{width:.75em;height:.75em;fill:currentColor}
+@media(max-width:900px){.careers-people{grid-template-columns:1fr}.careers-people h2{max-width:none}}
+@media(max-width:480px){.careers-people dl>div{grid-template-columns:1fr}}
+
+/* Keep this query identical to COMPACT in globeScene.ts. The drawing gets its own space above the heading. */
+@media(max-width:700px),(max-aspect-ratio:17/20){
+  .careers-page[data-concept=estate] .careers-page__main{grid-template-rows:auto auto 1fr;gap:28px;padding-top:40px}
+  .careers-page[data-concept=estate] .careers-page__composition{align-items:start;grid-template-columns:1fr;gap:3rem}
+  .careers-stage{position:relative;inset:auto;height:52svh;margin-inline:calc(-1*var(--gutter))}
+}
+.careers-page__main[data-globe=off] .careers-stage{display:none}
+@media(prefers-reduced-motion:reduce){.careers-stage{transition:none}}

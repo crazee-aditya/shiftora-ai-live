@@ -1,3 +1,4 @@
+import { SiteNav } from './SiteNav';
 import { DirectionalArrow } from './DirectionalArrow';
 import type { ConceptId } from '../concepts/conceptData';
 
@@ -18,9 +19,7 @@ function framePaths(concept?: ConceptId, basePath?: string) {
 }
 
 export function BrandHeader({ active, tone = 'paper', concept, basePath }: BrandFrameProps) {
-  const { home: homeHref, engagements: engagementsHref } = framePaths(concept, basePath);
-  const nextHref = active === 'description' ? engagementsHref : homeHref;
-  const nextLabel = active === 'description' ? 'Engagements' : 'The firm';
+  const { home: homeHref } = framePaths(concept, basePath);
 
   return (
     <header className={`brand-header brand-header--${tone}`}>
@@ -35,15 +34,7 @@ export function BrandHeader({ active, tone = 'paper', concept, basePath }: Brand
       >
         shiftora
       </a>
-      <nav className="brand-header__meta" aria-label="Primary navigation">
-        {(active === 'description' || active === 'engagements') && (
-          <span className="brand-header__index">{active === 'description' ? '01' : '02'} / 02</span>
-        )}
-        <a className="brand-header__next" href={nextHref}>
-          {nextLabel}
-          <DirectionalArrow />
-        </a>
-      </nav>
+      <SiteNav active={active === 'description' ? 'home' : active} />
     </header>
   );
 }

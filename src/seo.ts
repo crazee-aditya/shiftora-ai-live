@@ -1,4 +1,4 @@
-import { ENGAGEMENT_NAMES } from './content';
+import { APPLICATION_RECORDS } from './content';
 import { CONCEPT_RECORDS } from './concepts/conceptData';
 
 export const SITE = {
@@ -110,7 +110,7 @@ export function getRouteMeta(route: string): RouteMeta {
 
   if (path === '/engagements') {
     const description =
-      'Selected Shiftora engagements across public and enterprise institutions, from sovereign logistics and cross-border infrastructure to governed intelligence systems.';
+      'The impact of Shiftora’s tailored AI systems across travel, hospitality, manufacturing, legal, logistics, insurance, education and consumer goods.';
     return {
       title: 'Engagements — Shiftora',
       description,
@@ -122,14 +122,14 @@ export function getRouteMeta(route: string): RouteMeta {
         {
           '@type': 'CollectionPage',
           '@id': `${SITE.origin}/engagements#page`,
-          name: 'Shiftora Engagements',
+          name: 'The impact of our tailored AI systems',
           description,
           url: `${SITE.origin}/engagements`,
           isPartOf: { '@id': `${SITE.origin}/#website` },
           about: { '@id': `${SITE.origin}/#organization` },
           mainEntity: {
             '@type': 'ItemList',
-            itemListElement: ENGAGEMENT_NAMES.map((name, index) => ({
+            itemListElement: APPLICATION_RECORDS.map(({ title: name }, index) => ({
               '@type': 'ListItem',
               position: index + 1,
               name,
@@ -147,6 +147,30 @@ export function getRouteMeta(route: string): RouteMeta {
               item: `${SITE.origin}/engagements`,
             },
           ],
+        },
+      ],
+    };
+  }
+
+  if (path === '/insights') {
+    const description =
+      'Shiftora’s weekly brief on AI research, development and real-world use, with links to every original source.';
+    return {
+      title: 'Insights — Shiftora',
+      description,
+      canonical: `${SITE.origin}/insights`,
+      ogType: 'website',
+      themeColor: '#090a0a',
+      jsonLd: [
+        ...organizationGraph(),
+        {
+          '@type': 'CollectionPage',
+          '@id': `${SITE.origin}/insights#page`,
+          name: 'Shiftora Insights',
+          description,
+          url: `${SITE.origin}/insights`,
+          isPartOf: { '@id': `${SITE.origin}/#website` },
+          about: { '@id': `${SITE.origin}/#organization` },
         },
       ],
     };
@@ -261,13 +285,14 @@ export function renderHead(meta: RouteMeta): string {
 }
 
 export function allRoutes(): string[] {
-  return ['/', '/engagements', '/careers', ...CONCEPT_RECORDS.map(record => `/engagements/${record.slug}`)];
+  return ['/', '/engagements', '/insights', '/careers', ...CONCEPT_RECORDS.map(record => `/engagements/${record.slug}`)];
 }
 
 export function sitemapEntries(): Array<{ loc: string; priority: string }> {
   return [
     { loc: `${SITE.origin}/`, priority: '1.0' },
     { loc: `${SITE.origin}/engagements`, priority: '0.9' },
+    { loc: `${SITE.origin}/insights`, priority: '0.8' },
     { loc: `${SITE.origin}/careers`, priority: '0.7' },
     ...CONCEPT_RECORDS.map(record => ({ loc: `${SITE.origin}/engagements/${record.slug}`, priority: '0.6' })),
   ];

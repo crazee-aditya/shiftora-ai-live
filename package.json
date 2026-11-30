@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "verify": "npm run build && node scripts/verify-rebrand.mjs && node scripts/test-font-policy.mjs && node scripts/verify-production-server.mjs",
+    "test:insights": "node scripts/test-insights.mjs",
     "verify:visual": "npm run build && node scripts/visual-check.mjs",
     "verify:visual:release": "SHIFTORA_REQUIRE_APPROVED_TYPOGRAPHY=1 npm run verify:visual",
     "verify:deploy": "npm run verify && npm run audit:all && node scripts/verify-fonts.mjs",
@@ -26,12 +27,16 @@
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "serve-handler": "^6.1.6"
+    "serve-handler": "^6.1.6",
+    "three": "0.180.0"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
+    "@types/three": "0.180.0",
     "@vitejs/plugin-react": "^6.0.2",
+    "fast-xml-parser": "5.12.1",
     "sharp": "^0.35.4",
     "typescript": "^6.0.3",
     "vite": "^8.0.16"

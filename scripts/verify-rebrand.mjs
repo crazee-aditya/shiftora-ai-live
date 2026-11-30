@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 const home = readFileSync('dist/index.html', 'utf8');
 const engagements = readFileSync('dist/engagements/index.html', 'utf8');
+const insights = readFileSync('dist/insights/index.html', 'utf8');
 const careers = readFileSync('dist/careers/index.html', 'utf8');
 const notFound = readFileSync('dist/404.html', 'utf8');
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
@@ -64,43 +65,28 @@ const checks = [
   [home, '<title>Shiftora — Integrated Strategy and Systems Firm</title>', 'home title'],
   [home, `<meta name="description" content="${expectedDefaultDescription}" />`, 'home description'],
   [home, '<meta name="theme-color" content="#eeece5" />', 'home browser color'],
-  [home, '<h2 class="estate-label">The firm</h2>', 'institutional page label'],
   [home, 'href="#estate-main">Skip to content</a>', 'skip navigation'],
-  [visibleHomeText, 'Shiftora is an integrated strategy and systems firm operating across world governments and enterprises.', 'positioning and institutional scale'],
-  [visibleHomeText, 'We order knowledge, operations, and technology as one institutional architecture.', 'integrated field'],
-  [visibleHomeText, 'We advise the course and build the capacity to carry it.', 'operating capacity'],
-  [visibleHomeText, 'We remain through operation—until the intended result is in force.', 'operating responsibility'],
-  [home, 'href="/careers">Careers', 'careers navigation'],
+  [visibleHomeText, 'We design, build and run AI systems tailored to how your enterprise works.', 'home opening'],
+  [visibleHomeText, 'Every enterprise works differently. Its systems should too.', 'home partnership'],
+  [visibleHomeText, 'One team, from first idea to everyday use.', 'home firm'],
+  [visibleHomeText, 'See what changes when the system fits.', 'home impact'],
+  [visibleHomeText, 'Tell us how your business works.', 'home close'],
+  [home, 'href="/engagements"', 'engagements navigation'],
+  [home, 'href="/insights"', 'insights navigation'],
+  [home, 'href="/careers"', 'careers navigation'],
   [home, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer">Request appointment', 'booking action'],
+  [home, 'src="/globe-outline.svg"', 'first frame of the globe, drawn in the page'],
   [engagements, '<title>Engagements — Shiftora</title>', 'engagements title'],
   [engagements, '<meta name="theme-color" content="#090a0a" />', 'engagements browser color'],
-  [engagements, '<h1 class="engagements-title">Engagements</h1>', 'engagements heading'],
-  [engagements, '>Selected engagements</p>', 'direct-entry category'],
-  [engagements, '<span class="mandates-hero__legal-notice">The following disclosure remains subject to continuing legal duties of confidence.</span>', 'legal confidentiality lead'],
-  [engagements, 'Selected systems for public authority and enterprise.', 'engagements opening'],
-  [engagements, 'Architecture alone is disclosed.', 'confidentiality boundary'],
-  [engagements, 'Where nations move', 'sovereign movement chapter'],
-  [engagements, 'Command across a sovereign logistics network', 'government logistics record'],
-  [engagements, 'The sovereign command infrastructure through which a government logistics institution coordinates', 'government identity'],
-  [engagements, 'ports, freight, customs, suppliers, and public authorities', 'logistics scope'],
-  [engagements, 'Govern passage across borders', 'global mobility record'],
-  [engagements, 'entire visa IP—policy, eligibility, documentation, pricing, payment, and fulfillment—transformed into agentic systems', 'visa scope'],
-  [engagements, 'Where institutional knowledge cannot be divided', 'institutional knowledge chapter'],
-  [engagements, 'Place a legal institution&#x27;s memory beside every decision', 'legal record'],
-  [engagements, 'A sovereign intelligence estate spanning matters, precedent, clients, communications, and commercial knowledge', 'legal scope'],
-  [engagements, 'privilege and professional duty', 'legal controls'],
-  [engagements, 'Keep frontier intelligence inside the institution', 'private intelligence record'],
-  [engagements, 'Frontier models, retrieval architectures, and governed data infrastructure', 'private model scope'],
-  [engagements, 'Where capital takes physical form', 'physical capital chapter'],
-  [engagements, 'Govern the making of a city', 'real-estate record'],
-  [engagements, 'The operating fabric of a major developer—from land and construction through inventory, agents, commercial assets, and sales', 'real-estate scope'],
-  [engagements, 'Where scale exceeds human attention', 'scale chapter'],
-  [engagements, 'Make capital answer to strategy', 'capital record'],
-  [engagements, 'forecasts, obligations, capital allocation, and executive judgment are reconciled', 'capital scope'],
-  [engagements, 'Put live judgment inside every commercial conversation', 'commercial record'],
-  [engagements, 'market conditions, account history, institutional policy, and the conversation itself', 'commercial scope'],
-  [engagements, 'A Shiftora system is complete when the institution&#x27;s capacity to decide and act', 'engagements close'],
+  [engagements, 'The impact of our', 'engagements heading, first line'],
+  [engagements, 'tailored AI systems', 'engagements heading, second line'],
+  [engagements, 'How our tailored AI', 'engagements index heading'],
   [engagements, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer">Request appointment', 'booking action'],
+  [insights, '<title>Insights — Shiftora</title>', 'insights title'],
+  [insights, '<meta name="theme-color" content="#090a0a" />', 'insights browser color'],
+  [insights, 'The AI frontier,', 'insights heading'],
+  [insights, 'Written with AI each week from the sources linked.', 'insights disclosure'],
+  [insights, 'action="https://buttondown.com/api/emails/embed-subscribe/shiftora"', 'newsletter sign-up form'],
   [careers, '<title>Careers — Shiftora</title>', 'careers title'],
   [careers, '<meta name="theme-color" content="#eeece5" />', 'careers browser color'],
   [careers, '<h1>Careers</h1>', 'careers heading'],
@@ -110,7 +96,7 @@ const checks = [
   [careers, 'href="mailto:info@shiftora.ai">info@shiftora.ai', 'careers application email'],
   [notFound, '<title>Page not found — Shiftora</title>', '404 title'],
   [notFound, '<meta name="robots" content="noindex, follow" />', '404 indexing policy'],
-  [notFound, 'href="/">The firm', '404 route back to the firm'],
+  [notFound, 'href="/">Return to Shiftora', '404 route back to the home page'],
 ];
 
 for (const [document, phrase, label] of checks) {
@@ -119,8 +105,8 @@ for (const [document, phrase, label] of checks) {
   }
 }
 
-if (count(home, /data-passage-field=/g) !== 4) {
-  throw new Error('Verification failed: the Firm page must contain exactly four institutional fields.');
+if (count(home, /data-scene="/g) !== 6) {
+  throw new Error('Verification failed: the home page must contain exactly six passages for the globe to follow.');
 }
 
 if (visibleHome.includes('View engagements')) {
@@ -175,7 +161,7 @@ for (const retiredPhrase of [
   'Built a decision system joining forecasts',
   'Built a real-time commercial system',
 ]) {
-  if (home.includes(retiredPhrase) || engagements.includes(retiredPhrase) || careers.includes(retiredPhrase) || source.includes(retiredPhrase)) {
+  if (home.includes(retiredPhrase) || engagements.includes(retiredPhrase) || insights.includes(retiredPhrase) || careers.includes(retiredPhrase) || source.includes(retiredPhrase)) {
     throw new Error(`Verification failed: retired positioning remains (${retiredPhrase})`);
   }
 }
@@ -206,36 +192,36 @@ for (const [label, pattern] of [
 assertInOrder(
   visibleHomeText,
   [
-    'Shiftora is an integrated strategy and systems firm operating across world governments and enterprises.',
-    'We order knowledge, operations, and technology as one institutional architecture.',
-    'We advise the course and build the capacity to carry it.',
-    'We remain through operation—until the intended result is in force.',
+    'We design, build and run AI systems tailored to how your enterprise works.',
+    'Every enterprise works differently. Its systems should too.',
+    'One team, from first idea to everyday use.',
+    'See what changes when the system fits.',
+    'Tell us how your business works.',
   ],
-  'description argument',
+  'home argument',
 );
 
-assertInOrder(
-  visibleEngagements,
-  [
-    'Command across a sovereign logistics network',
-    'Govern passage across borders',
-    'Place a legal institution&#x27;s memory beside every decision',
-    'Keep frontier intelligence inside the institution',
-    'Govern the making of a city',
-    'Make capital answer to strategy',
-    'Put live judgment inside every commercial conversation',
-  ],
-  'engagement hierarchy',
-);
+const engagementTitles = [
+  'One platform powering visas across borders',
+  'Vision AI behind every guest arrival',
+  'Demand intelligence for every product',
+  'Sales intelligence at marketplace scale',
+  'Autonomous review that learns on the job',
+  'AI for the entire underwriting paper trail',
+  'Support infrastructure built for scale',
+  'A sales engine built on its own data',
+];
+assertInOrder(visibleEngagements, engagementTitles, 'engagement order');
 
-if (count(home, /<h1\b/g) !== 1 || count(engagements, /<h1\b/g) !== 1 || count(careers, /<h1\b/g) !== 1) {
+if ([home, engagements, insights, careers].some((page) => count(page, /<h1\b/g) !== 1)) {
   throw new Error('Verification failed: each public page must contain exactly one H1.');
 }
-if (count(engagements, /<section class="mandate-chapter">/g) !== 4) {
-  throw new Error('Verification failed: Engagements must contain exactly four institutional conditions.');
+if (count(engagements, /<li class="work-card"/g) !== engagementTitles.length) {
+  throw new Error('Verification failed: Engagements must contain exactly eight cards.');
 }
-if (count(engagements, /<article class="mandate-item"/g) !== 7) {
-  throw new Error('Verification failed: Engagements must contain exactly seven selected records.');
+/* The work is described by industry only. No card may carry a link to a named record. */
+if (/<li class="work-card"[^]*?<a /.test(engagements.slice(0, engagements.indexOf('</ul>', engagements.indexOf('work-overview__cards'))).slice(engagements.indexOf('work-overview__cards')))) {
+  throw new Error('Verification failed: Engagements cards must not link to individual records.');
 }
 
 const homeGraph = assertJsonLd(home, 'description page');
@@ -251,8 +237,8 @@ if (JSON.stringify(homeOrganization).includes('Worldwide')) {
 
 const engagementsCollection = engagementsGraph.find((node) => node['@type'] === 'CollectionPage');
 const engagementRecords = engagementsCollection?.mainEntity?.itemListElement;
-if (!Array.isArray(engagementRecords) || engagementRecords.length !== 7) {
-  throw new Error('Verification failed: Engagements JSON-LD must contain exactly seven records.');
+if (!Array.isArray(engagementRecords) || engagementRecords.length !== engagementTitles.length) {
+  throw new Error('Verification failed: Engagements JSON-LD must contain exactly eight records.');
 }
 if (
   engagementRecords.some(
@@ -272,8 +258,8 @@ if (!careersPage || careersPage.url !== 'https://www.shiftora.ai/careers') {
 }
 
 const sitemapUrls = sitemap.match(/<loc>/g)?.length ?? 0;
-if (sitemapUrls !== 10 || !sitemap.includes('/engagements</loc>') || !sitemap.includes('/careers</loc>') || sitemap.includes('/mandates</loc>') || sitemap.includes('/work</loc>')) {
-  throw new Error('Verification failed: sitemap must contain the three principal pages and seven engagement records.');
+if (sitemapUrls !== 11 || !sitemap.includes('/engagements</loc>') || !sitemap.includes('/insights</loc>') || !sitemap.includes('/careers</loc>') || sitemap.includes('/mandates</loc>') || sitemap.includes('/work</loc>')) {
+  throw new Error('Verification failed: sitemap must contain the four principal pages and seven engagement records.');
 }
 if (sitemap.includes('<lastmod>')) {
   throw new Error('Verification failed: sitemap lastmod must be omitted until true per-route revision dates are available.');
@@ -291,4 +277,4 @@ if (logoSize.width !== 512 || logoSize.height !== 512) {
   throw new Error('Verification failed: organization logo must be 512×512.');
 }
 
-console.log('Verified the Shiftora public site and seven engagement records.');
+console.log('Verified the Shiftora public site: four pages and eight engagement cards.');

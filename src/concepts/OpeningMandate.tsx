@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ESTATE_OPENING_HEADLINE } from '../content';
+import { ESTATE_OPENING_HEADLINE, HOME_LEDE } from '../content';
 import './opening-mandate.css';
 
 export default function OpeningMandate() {
@@ -75,11 +75,12 @@ export default function OpeningMandate() {
   }, []);
 
   return (
-    <section ref={section} className="opening-mandate" aria-labelledby="opening-mandate-title">
+    <section ref={section} className="opening-mandate" data-scene="hero" aria-labelledby="opening-mandate-title">
       <h1 ref={heading} className="opening-mandate__title" id="opening-mandate-title">
         <span>{ESTATE_OPENING_HEADLINE[0]}</span>{' '}<span>{ESTATE_OPENING_HEADLINE[1]}</span>
       </h1>
       <div className="opening-mandate__foot">
+        <p className="opening-mandate__lede">{HOME_LEDE}</p>
         <a className="opening-mandate__link" href="#estate-firm">
           The firm<span aria-hidden="true">↓</span>
         </a>

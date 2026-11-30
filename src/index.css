@@ -39,8 +39,8 @@ body {
   background: var(--paper);
 }
 
-html:has(.mandates-page),
-body:has(.mandates-page) {
+html:has(.mandates-page, .work-page),
+body:has(.mandates-page, .work-page) {
   background: var(--night);
 }
 
