@@ -83,4 +83,5 @@ function poster({ file, aspect, x, y, s, look, unit, right, bottom, thin }) {
 }
 
 poster({ file: 'globe-outline.svg', aspect: 1.6, x: 0.66, y: -0.8, s: 1.16, look: 0.3, unit: (w) => Math.min(HALF, w * 0.72), right: 810, bottom: 650, thin: 0.5 });
-poster({ file: 'globe-outline-small.svg', aspect: 390 / 1030, x: 0.22, y: -0.44, s: 0.92, look: 0.16, unit: (w) => Math.min(w, HALF * 0.5), right: 790, bottom: 1000, thin: 0.57 });
+// Small screens show the whole globe, centred under the opening words. globe-journey.css sets its place and size.
+poster({ file: 'globe-outline-small.svg', aspect: 390 / 1030, x: 0, y: -0.148, s: 0.92, look: 0.16, unit: (w) => w, right: 1000, bottom: 1000, thin: 0.57 });

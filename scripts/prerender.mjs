@@ -9,7 +9,7 @@ const DIST = 'dist';
 const ORIGIN = 'https://www.shiftora.ai';
 
 const serverEntry = pathToFileURL(join(process.cwd(), 'dist-ssr', 'entry-server.js')).href;
-const { render, allRoutes, getRouteMeta, renderHead, sitemapEntries } = await import(serverEntry);
+const { render, allRoutes, getRouteMeta, llmsFull, llmsIndex, renderHead, sitemapEntries } = await import(serverEntry);
 
 // Template = built client index.html. Strip its default <title>/description so
 // per-route ones don't duplicate.
@@ -42,18 +42,23 @@ for (const route of routes) {
 writeFileSync(join(DIST, '404.html'), buildPage('/404'));
 console.log('prerendered /404 -> 404.html');
 
-// Omit lastmod until a real per-route content revision is available. A build
+// lastmod appears only where a true revision date exists (Insights: its newest brief). A build
 // date would incorrectly tell crawlers that unchanged pages were modified.
 const entries = sitemapEntries();
 const urls = entries
   .map(
     (e) =>
-      `  <url>\n    <loc>${e.loc}</loc>\n    <priority>${e.priority}</priority>\n  </url>`
+      `  <url>\n    <loc>${e.loc}</loc>\n${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ''}    <priority>${e.priority}</priority>\n  </url>`
   )
   .join('\n');
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 writeFileSync(join(DIST, 'sitemap.xml'), sitemap);
 console.log('wrote sitemap.xml with', entries.length, 'urls');
+
+// The site in plain text for AI assistants, built from the same content as the pages.
+writeFileSync(join(DIST, 'llms.txt'), llmsIndex());
+writeFileSync(join(DIST, 'llms-full.txt'), llmsFull());
+console.log('wrote llms.txt and llms-full.txt');
 
 // Clean up the SSR bundle so it is not served.
 rmSync('dist-ssr', { recursive: true, force: true });

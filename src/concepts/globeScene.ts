@@ -38,8 +38,13 @@ const WIDE: State[] = [
   /* partner */ state({ x: -.5, y: -.75, s: 1.15, lines: .2, grat: .1, solid: 0, wind: 0, rim: 0 }),
   /* contact */ state({ x: .6, y: -.5, s: .96, lines: .42, grat: .2, solid: 0, wind: 0, rim: 0 }),
 ];
-/* On small screens the canvas scrolls with the page, so the globe holds one place within it. */
-const SMALL = state({ x: .22, y: -.44, s: .92, lines: .42, grat: .2, wind: 0, rim: 0 });
+/*
+ * On small screens the canvas scrolls with the page. The globe sits where globe-journey.css puts the poster:
+ * whole, under the opening words. x and y are unused there. SMALL_DROP is how far it slides down the canvas
+ * (in half-canvases) as the page first scrolls, so it is still on screen when it opens.
+ */
+const SMALL = state({ s: .92, lines: .42, grat: .2, wind: 0, rim: 0 });
+const SMALL_DROP = .3;
 const OPEN = { water: .62, land: 1.1, air: 1.58, glow: 1, wind: .75, rim: .8 };
 /* While open, the planet moves toward the middle of the screen, where there are no words beside it. */
 const OPEN_X = .34;
@@ -324,7 +329,7 @@ const FRAGMENTS = {
    * Only ink is laid down, and never much of it, so words stay readable over it.
    */
   sketch: MAPS + /* glsl */`
-  uniform float uSketch;
+  uniform float uSketch, uRich;
   void main() {
     vec3 round = normalize(vNormal2), v = normalize(-vView), l = normalize(vec3(-.6, .78, .62));
     vec2 uv = mapUv(vDir);
@@ -355,8 +360,9 @@ const FRAGMENTS = {
     ink *= 1. - .55 * pow(edge, 3.5);
     ink += (hash(vec3(gl_FragCoord.xy, 7.)) - .5) * .03;
     /* The ink takes the ground's own colour, held back toward grey so the page stays quiet. */
-    vec3 hue = mix(day / max(tone, .004) * .05, vec3(.05), .25);
-    gl_FragColor = vec4(hue, clamp(ink, 0., .7) * uSketch * uDetail);
+    /* uRich: on small screens no words lie over the globe, so it prints fuller and keeps more of its colour. */
+    vec3 hue = mix(day / max(tone, .004) * .05, vec3(.05), .25 - .13 * uRich);
+    gl_FragColor = vec4(hue, clamp(ink * (1. + .24 * uRich), 0., .7 + .16 * uRich) * uSketch * uDetail);
     ${END}`,
   /* The same baked Earth as the Engagements page, seen by night: pale desert and ice, dark forest, real ranges. */
   land: MAPS + /* glsl */`
@@ -516,6 +522,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
   /* The land's detail arrives a moment after the outline, and fades in if the planet is already solid. */
   const maps = { uSurface: { value: null as Texture | null }, uRelief: { value: null as Texture | null }, uDetail: { value: 0 }, uMapLod: { value: 0 } };
   const sketching = { value: 0 };
+  const rich = { value: 0 };
   let baked: EarthTextures | null = null;
   let gone = false;
   const surface = (fragment: string, uniforms: Record<string, IUniform> = {}, side: Side = FrontSide, transparent = false) => new ShaderMaterial({
@@ -538,7 +545,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
     wall: surface(FRAGMENTS.wall, {}, DoubleSide),
     cut: surface(FRAGMENTS.under, {}, DoubleSide),
     water: surface(FRAGMENTS.water, maps),
-    sketch: surface(FRAGMENTS.sketch, { ...maps, uSketch: sketching }, FrontSide, true),
+    sketch: surface(FRAGMENTS.sketch, { ...maps, uSketch: sketching, uRich: rich }, FrontSide, true),
     rock: surface(FRAGMENTS.rock, {}, DoubleSide),
     core: surface(FRAGMENTS.core),
     halo: surface(FRAGMENTS.halo, {}, FrontSide, true),
@@ -589,7 +596,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
     return { sign: north ? 1 : -1, water, land, air, surfaces, inner };
   });
 
-  const drawing = new Mesh(new SphereGeometry(R.water - .002, detail, detail / 2), material.sketch);
+  const drawing = new Mesh(new SphereGeometry(R.land, detail, detail / 2), material.sketch);
   drawing.renderOrder = -2;
   spin.add(drawing);
   const core = new Mesh(new SphereGeometry(R.core, 96, 64), material.core);
@@ -614,6 +621,21 @@ export function createGlobe(holder: HTMLElement): StageScene {
   let pixels = 1;
   const follow = createFollower();
   const pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
+  /* Small screens: the poster's box within the canvas, as centre and scene unit. Read again when the canvas moves. */
+  const poster = holder.querySelector<HTMLElement>('.globe-stage__poster');
+  const place = { x: 0, y: 0, unit: 1, end: false, stale: true };
+  const measure = () => {
+    place.stale = false;
+    const box = holder.getBoundingClientRect();
+    const mark = poster?.getBoundingClientRect();
+    if (!mark?.width || !box.height) {
+      place.x = 0; place.y = -.15 * halfHeight; place.unit = Math.min(halfWidth, halfHeight * .5);
+      return;
+    }
+    place.x = ((mark.left + mark.width / 2 - box.left) / box.width * 2 - 1) * halfWidth;
+    place.y = (1 - (mark.top + mark.height / 2 - box.top) / box.height * 2) * halfHeight;
+    place.unit = mark.width / 3 / (box.height / 2) * halfHeight;
+  };
 
   const resize = () => {
     const width = Math.max(1, holder.clientWidth);
@@ -625,6 +647,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
     halfHeight = camera.position.z * Math.tan(camera.fov / 2 * RAD);
     halfWidth = halfHeight * camera.aspect;
     pixels = height * renderer.getPixelRatio() / (halfHeight * 2);
+    place.stale = true;
     /* Resizing clears the canvas, so redraw before the browser can show it empty. */
     render(0);
   };
@@ -647,7 +670,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
     }
     for (const key of Object.keys(OPEN) as (keyof typeof OPEN)[]) now[key] += (OPEN[key] - now[key]) * open;
     now.s += ((small ? .38 : .345) - now.s) * open;
-    now.x += ((small ? 0 : OPEN_X) - now.x) * open;
+    if (!small) now.x += (OPEN_X - now.x) * open;
 
     time += delta;
 
@@ -658,9 +681,11 @@ export function createGlobe(holder: HTMLElement): StageScene {
     pointer.easedX += (pointer.x - pointer.easedX) * (1 - Math.exp(-delta * 3));
     pointer.easedY += (pointer.y - pointer.easedY) * (1 - Math.exp(-delta * 3));
     root.rotation.set(now.look + pointer.easedY * .06, pointer.easedX * .09, 0);
-    const unit = small ? Math.min(halfWidth, halfHeight * .5) : Math.min(halfHeight, halfWidth * .72);
+    if (small && place.stale) measure();
+    const unit = small ? place.unit : Math.min(halfHeight, halfWidth * .72);
     const scale = now.s * unit;
-    root.position.set(now.x * halfWidth, now.y * halfHeight, 0);
+    if (small) root.position.set(place.x, place.y - (place.end ? 0 : SMALL_DROP * halfHeight * smooth(Math.min(1, travel * 2))), 0);
+    else root.position.set(now.x * halfWidth, now.y * halfHeight, 0);
     root.scale.setScalar(scale);
     halo.quaternion.copy(root.quaternion).invert();
 
@@ -680,6 +705,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
     if (baked) maps.uDetail.value = still ? 1 : Math.min(1, maps.uDetail.value + delta * 1.5);
     hide.value = maps.uDetail.value;
     sketching.value = (1 - now.solid) * Math.min(1, now.lines / .42);
+    rich.value = small ? 1 : 0;
     drawing.visible = sketching.value * maps.uDetail.value > .002;
     for (const { surfaces } of halves) for (const mesh of surfaces) mesh.visible = now.solid > .002;
     /* The inside shows only once the planet opens, so it never shows through while the surface forms. */
@@ -734,7 +760,11 @@ export function createGlobe(holder: HTMLElement): StageScene {
     .catch(() => undefined);
 
   return {
-    setProgress(progress) { target = progress; },
+    setProgress(progress) {
+      target = progress;
+      /* Past the opening the canvas moves to the end of the page (useStage sets data-part), so its poster does too. */
+      if (place.end !== progress > 1.05) { place.end = progress > 1.05; place.stale = true; }
+    },
     setPointer(x, y) { pointer.x = x; pointer.y = y; },
     setRunning(value) { running = value; update(); },
     setStill(value) { still = value; update(); },

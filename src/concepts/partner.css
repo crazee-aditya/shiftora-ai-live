@@ -13,6 +13,8 @@
 .partner details[open] summary span::after{transform:none}
 .partner details p{max-width:48ch;margin:0;padding:2px 40px 24px 0;color:#3d3d37;font-size:clamp(16px,1.15vw,19px);line-height:1.42}
 @media(max-width:860px),(max-aspect-ratio:17/20){.partner{grid-template-columns:1fr;gap:40px;min-height:0;padding-block:72px}.partner__photo{height:min(58svh,560px)}}
+/* Phones show the words alone. The photo loads lazily, so it isn't fetched there either. */
+@media(max-width:700px){.partner__photo{display:none}}
 /* Answers open and close smoothly where the browser can do it. Elsewhere they simply appear. */
 @media(prefers-reduced-motion:no-preference){
   .partner details{interpolate-size:allow-keywords}

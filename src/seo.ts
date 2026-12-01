@@ -1,12 +1,20 @@
-import { APPLICATION_RECORDS } from './content';
+import {
+  APPLICATIONS, APPLICATION_RECORDS, CAREERS_PEOPLE, HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT, HOME_LEDE, INSIGHTS, PARTNER,
+} from './content';
 import { CONCEPT_RECORDS } from './concepts/conceptData';
+import { ISSUES } from './pages/insights';
 
+/*
+ * What search engines and AI assistants read about each page. Everything here restates the pages' own approved
+ * wording. Don't add claims, clients, places or numbers that the pages don't make. The release check also bars
+ * `knowsAbout` and `areaServed`: the firm isn't to be described by a keyword list or by places it hasn't named.
+ */
 export const SITE = {
   name: 'Shiftora',
   origin: 'https://www.shiftora.ai',
-  defaultTitle: 'Shiftora — Integrated Strategy and Systems Firm',
+  defaultTitle: 'Shiftora — AI Engineering Company for Tailored AI Systems',
   defaultDescription:
-    'Shiftora is an integrated strategy and systems firm operating across world governments and enterprises, from strategy through systems and operation.',
+    'Shiftora is an AI engineering company that designs, builds and runs AI systems tailored to how your enterprise works, from first idea to everyday use.',
   ogImage: 'https://www.shiftora.ai/og-image.png',
   logo: 'https://www.shiftora.ai/logo-512.png',
   email: 'info@shiftora.ai',
@@ -50,6 +58,11 @@ const OG_IMAGE_NODE = {
   height: 630,
 };
 
+const crumbs = (...steps: [string, string][]) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: steps.map(([name, path], index) => ({ '@type': 'ListItem', position: index + 1, name, item: `${SITE.origin}${path}` })),
+});
+
 function organizationGraph(): object[] {
   return [
     LOGO_NODE,
@@ -68,14 +81,25 @@ function organizationGraph(): object[] {
       url: `${SITE.origin}/`,
       logo: { '@id': `${SITE.origin}/#logo` },
       image: { '@id': `${SITE.origin}/#og-image` },
+      alternateName: ['Shiftora AI', 'shiftora.ai'],
       description: SITE.defaultDescription,
-      slogan: 'Shiftora brings the vantage to see the whole—and the means to make ambition executable.',
+      slogan: HOME_LEDE,
       email: SITE.email,
       founder: { '@id': `${SITE.origin}/#shreshth-daga` },
+      /* The four kinds of work the home page lists, in its own words. */
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: HOME_FIRM.title,
+        itemListElement: HOME_FIRM.skills.map(({ title, body }) => ({
+          '@type': 'Offer',
+          itemOffered: { '@type': 'Service', name: title, description: body, provider: { '@id': `${SITE.origin}/#organization` } },
+        })),
+      },
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'business inquiries',
         email: SITE.email,
+        url: HOME_CONTACT.href,
         availableLanguage: ['en'],
       },
     },
@@ -84,6 +108,7 @@ function organizationGraph(): object[] {
       '@id': `${SITE.origin}/#website`,
       url: `${SITE.origin}/`,
       name: SITE.name,
+      alternateName: 'Shiftora AI',
       description: SITE.defaultDescription,
       publisher: { '@id': `${SITE.origin}/#organization` },
       inLanguage: 'en',
@@ -112,7 +137,7 @@ export function getRouteMeta(route: string): RouteMeta {
     const description =
       'The impact of Shiftora’s tailored AI systems across travel, hospitality, manufacturing, legal, logistics, insurance, education and consumer goods.';
     return {
-      title: 'Engagements — Shiftora',
+      title: 'The Impact of Our Tailored AI Systems — Shiftora Engagements',
       description,
       canonical: `${SITE.origin}/engagements`,
       ogType: 'website',
@@ -129,25 +154,15 @@ export function getRouteMeta(route: string): RouteMeta {
           about: { '@id': `${SITE.origin}/#organization` },
           mainEntity: {
             '@type': 'ItemList',
-            itemListElement: APPLICATION_RECORDS.map(({ title: name }, index) => ({
+            itemListElement: APPLICATION_RECORDS.map(({ title: name, body, industry }, index) => ({
               '@type': 'ListItem',
               position: index + 1,
               name,
+              description: `${industry}. ${body}`,
             })),
           },
         },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'The firm', item: `${SITE.origin}/` },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: 'Engagements',
-              item: `${SITE.origin}/engagements`,
-            },
-          ],
-        },
+        crumbs(['Shiftora', '/'], ['Engagements', '/engagements']),
       ],
     };
   }
@@ -156,7 +171,7 @@ export function getRouteMeta(route: string): RouteMeta {
     const description =
       'Shiftora’s weekly brief on AI research, development and real-world use, with links to every original source.';
     return {
-      title: 'Insights — Shiftora',
+      title: 'The AI Frontier, Every Week — Shiftora Insights',
       description,
       canonical: `${SITE.origin}/insights`,
       ogType: 'website',
@@ -171,16 +186,32 @@ export function getRouteMeta(route: string): RouteMeta {
           url: `${SITE.origin}/insights`,
           isPartOf: { '@id': `${SITE.origin}/#website` },
           about: { '@id': `${SITE.origin}/#organization` },
+          ...(ISSUES[0] ? { dateModified: ISSUES[0].date } : {}),
+          /* Each weekly brief, with the original sources it links to. */
+          hasPart: ISSUES.map(issue => ({
+            '@type': 'Article',
+            '@id': `${SITE.origin}/insights#issue-${issue.date}`,
+            url: `${SITE.origin}/insights#issue-${issue.date}`,
+            headline: issue.title,
+            description: issue.intro,
+            datePublished: issue.date,
+            inLanguage: 'en',
+            author: { '@id': `${SITE.origin}/#organization` },
+            publisher: { '@id': `${SITE.origin}/#organization` },
+            image: { '@id': `${SITE.origin}/#og-image` },
+            citation: issue.stories.map(story => ({ '@type': 'CreativeWork', name: story.title, url: story.url, publisher: story.source })),
+          })),
         },
+        crumbs(['Shiftora', '/'], ['Insights', '/insights']),
       ],
     };
   }
 
   if (path === '/careers') {
     const description =
-      'Appointment to Shiftora is reserved for people of uncommon judgment and technical depth fit to be entrusted with work on which institutions depend.';
+      `Careers at Shiftora for AI, data, software and field engineers. ${CAREERS_PEOPLE.lead}`;
     return {
-      title: 'Careers — Shiftora',
+      title: 'Careers for AI, Data and Software Engineers — Shiftora',
       description,
       canonical: `${SITE.origin}/careers`,
       ogType: 'website',
@@ -196,6 +227,7 @@ export function getRouteMeta(route: string): RouteMeta {
           isPartOf: { '@id': `${SITE.origin}/#website` },
           about: { '@id': `${SITE.origin}/#organization` },
         },
+        crumbs(['Shiftora', '/'], ['Careers', '/careers']),
       ],
     };
   }
@@ -222,7 +254,7 @@ export function getRouteMeta(route: string): RouteMeta {
         {
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'The firm', item: `${SITE.origin}/` },
+            { '@type': 'ListItem', position: 1, name: 'Shiftora', item: `${SITE.origin}/` },
             { '@type': 'ListItem', position: 2, name: 'Engagements', item: `${SITE.origin}/engagements` },
             { '@type': 'ListItem', position: 3, name: engagement.title, item: canonical },
           ],
@@ -243,10 +275,14 @@ export function getRouteMeta(route: string): RouteMeta {
         '@type': 'AboutPage',
         '@id': `${SITE.origin}/#description`,
         name: 'Shiftora',
+        headline: HOME_LEDE,
         description: SITE.defaultDescription,
         url: `${SITE.origin}/`,
+        inLanguage: 'en',
         isPartOf: { '@id': `${SITE.origin}/#website` },
         about: { '@id': `${SITE.origin}/#organization` },
+        mainEntity: { '@id': `${SITE.origin}/#organization` },
+        primaryImageOfPage: { '@id': `${SITE.origin}/#og-image` },
       },
     ],
   };
@@ -257,7 +293,10 @@ export function renderHead(meta: RouteMeta): string {
     `<title>${escapeHtml(meta.title)}</title>`,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
     `<meta name="theme-color" content="${meta.themeColor}" />`,
-    meta.robots ? `<meta name="robots" content="${meta.robots}" />` : '',
+    /* Pages meant to be found may be quoted and previewed in full by search engines and AI assistants. */
+    `<meta name="robots" content="${meta.robots ?? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'}" />`,
+    `<meta name="author" content="Shiftora" />`,
+    `<link rel="alternate" type="text/plain" href="/llms.txt" title="Shiftora, summarized for AI assistants" />`,
     `<link rel="canonical" href="${meta.canonical}" />`,
     `<meta property="og:type" content="${meta.ogType}" />`,
     `<meta property="og:locale" content="en_US" />`,
@@ -266,14 +305,14 @@ export function renderHead(meta: RouteMeta): string {
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
     `<meta property="og:url" content="${meta.canonical}" />`,
     `<meta property="og:image" content="${SITE.ogImage}" />`,
-    `<meta property="og:image:alt" content="Shiftora — Every institution is governed twice." />`,
+    `<meta property="og:image:alt" content="Shiftora. We design, build and run AI systems tailored to how your enterprise works." />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`,
     `<meta name="twitter:image" content="${SITE.ogImage}" />`,
-    `<meta name="twitter:image:alt" content="Shiftora — Every institution is governed twice." />`,
+    `<meta name="twitter:image:alt" content="Shiftora. We design, build and run AI systems tailored to how your enterprise works." />`,
   ];
 
   if (meta.jsonLd.length > 0) {
@@ -288,12 +327,133 @@ export function allRoutes(): string[] {
   return ['/', '/engagements', '/insights', '/careers', ...CONCEPT_RECORDS.map(record => `/engagements/${record.slug}`)];
 }
 
-export function sitemapEntries(): Array<{ loc: string; priority: string }> {
+/* Only Insights has a true revision date: the day of its newest brief. */
+export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod?: string }> {
   return [
     { loc: `${SITE.origin}/`, priority: '1.0' },
     { loc: `${SITE.origin}/engagements`, priority: '0.9' },
-    { loc: `${SITE.origin}/insights`, priority: '0.8' },
+    { loc: `${SITE.origin}/insights`, priority: '0.8', lastmod: ISSUES[0]?.date },
     { loc: `${SITE.origin}/careers`, priority: '0.7' },
     ...CONCEPT_RECORDS.map(record => ({ loc: `${SITE.origin}/engagements/${record.slug}`, priority: '0.6' })),
   ];
+}
+
+/*
+ * The site in plain text for AI assistants, following the llms.txt convention: /llms.txt is a short guide with links,
+ * /llms-full.txt carries the full wording of the four pages. Both are built from the pages' own content, so they can't drift.
+ */
+const PAGES = [
+  ['Home', '/', HOME_LEDE],
+  ['Engagements', '/engagements', `${APPLICATIONS.title.join(' ')}, shown by industry. Clients are not named.`],
+  ['Insights', '/insights', `${INSIGHTS.body} ${INSIGHTS.note}`],
+  ['Careers', '/careers', CAREERS_PEOPLE.lead],
+] as const;
+
+const list = (items: readonly { title: string; body: string }[]) => items.map(({ title, body }) => `- **${title}:** ${body}`).join('\n');
+const contact = () => [
+  '## Contact',
+  '',
+  `- Email: ${SITE.email}`,
+  `- ${HOME_CONTACT.action}: ${HOME_CONTACT.href}`,
+  `- Founder: ${SITE.founder}`,
+  `- Website: ${SITE.origin}/`,
+].join('\n');
+
+export function llmsIndex(): string {
+  return [
+    '# Shiftora',
+    '',
+    `> ${HOME_FIRM.body.split('. ')[0]}. ${HOME_LEDE}`,
+    '',
+    `${HOME_FIRM.body} ${HOME_ABOUT.body}`,
+    '',
+    '## What Shiftora builds',
+    '',
+    list(HOME_FIRM.skills),
+    '',
+    `## ${PARTNER.label}`,
+    '',
+    `${PARTNER.title}:`,
+    '',
+    list(PARTNER.points),
+    '',
+    '## Industries Shiftora has built for',
+    '',
+    APPLICATION_RECORDS.map(({ industry, title }) => `- **${industry}:** ${title}`).join('\n'),
+    '',
+    '## Pages',
+    '',
+    PAGES.map(([name, path, about]) => `- [${name}](${SITE.origin}${path}): ${about}`).join('\n'),
+    '',
+    contact(),
+    '',
+    '## Optional',
+    '',
+    `- [Full text of the site](${SITE.origin}/llms-full.txt): every page's wording in one file.`,
+    '',
+  ].join('\n');
+}
+
+export function llmsFull(): string {
+  return [
+    '# Shiftora: full text of the site',
+    '',
+    `> ${SITE.defaultDescription}`,
+    '',
+    `## Home (${SITE.origin}/)`,
+    '',
+    HOME_LEDE,
+    '',
+    `### ${HOME_ABOUT.title}`,
+    '',
+    HOME_ABOUT.body,
+    '',
+    `### ${HOME_FIRM.title}`,
+    '',
+    HOME_FIRM.body,
+    '',
+    list(HOME_FIRM.skills),
+    '',
+    `### ${HOME_IMPACT.title}`,
+    '',
+    `[${HOME_IMPACT.action}](${SITE.origin}/engagements)`,
+    '',
+    `### ${PARTNER.title}`,
+    '',
+    list(PARTNER.points),
+    '',
+    `### ${HOME_CONTACT.title}`,
+    '',
+    `[${HOME_CONTACT.action}](${HOME_CONTACT.href})`,
+    '',
+    `## Engagements (${SITE.origin}/engagements)`,
+    '',
+    `${APPLICATIONS.title.join(' ')}. ${APPLICATIONS.body} Clients are not named.`,
+    '',
+    ...APPLICATION_RECORDS.flatMap(({ industry, title, body }) => [`### ${industry}: ${title}`, '', body, '']),
+    `## Insights (${SITE.origin}/insights)`,
+    '',
+    `${INSIGHTS.title.join(' ')}. ${INSIGHTS.body} ${INSIGHTS.note}`,
+    '',
+    ...ISSUES.flatMap(issue => [
+      `### ${issue.date}: ${issue.title}`,
+      '',
+      issue.intro,
+      '',
+      ...issue.stories.flatMap(story => [`- **[${story.title}](${story.url})** (${story.source}). ${story.summary} ${story.why}`]),
+      '',
+    ]),
+    `## Careers (${SITE.origin}/careers)`,
+    '',
+    `### ${CAREERS_PEOPLE.title}`,
+    '',
+    `${CAREERS_PEOPLE.lead} ${CAREERS_PEOPLE.body}`,
+    '',
+    list(CAREERS_PEOPLE.roles),
+    '',
+    `**${CAREERS_PEOPLE.apply.title}.** ${CAREERS_PEOPLE.apply.body} Send it to ${SITE.email}.`,
+    '',
+    contact(),
+    '',
+  ].join('\n');
 }

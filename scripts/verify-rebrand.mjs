@@ -59,10 +59,10 @@ function assertJsonLd(document, label) {
 }
 
 const expectedDefaultDescription =
-  'Shiftora is an integrated strategy and systems firm operating across world governments and enterprises, from strategy through systems and operation.';
+  'Shiftora is an AI engineering company that designs, builds and runs AI systems tailored to how your enterprise works, from first idea to everyday use.';
 
 const checks = [
-  [home, '<title>Shiftora — Integrated Strategy and Systems Firm</title>', 'home title'],
+  [home, '<title>Shiftora — AI Engineering Company for Tailored AI Systems</title>', 'home title'],
   [home, `<meta name="description" content="${expectedDefaultDescription}" />`, 'home description'],
   [home, '<meta name="theme-color" content="#eeece5" />', 'home browser color'],
   [home, 'href="#estate-main">Skip to content</a>', 'skip navigation'],
@@ -76,18 +76,18 @@ const checks = [
   [home, 'href="/careers"', 'careers navigation'],
   [home, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer">Request appointment', 'booking action'],
   [home, 'src="/globe-outline.svg"', 'first frame of the globe, drawn in the page'],
-  [engagements, '<title>Engagements — Shiftora</title>', 'engagements title'],
+  [engagements, '<title>The Impact of Our Tailored AI Systems — Shiftora Engagements</title>', 'engagements title'],
   [engagements, '<meta name="theme-color" content="#090a0a" />', 'engagements browser color'],
   [engagements, 'The impact of our', 'engagements heading, first line'],
   [engagements, 'tailored AI systems', 'engagements heading, second line'],
   [engagements, 'How our tailored AI', 'engagements index heading'],
   [engagements, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer">Request appointment', 'booking action'],
-  [insights, '<title>Insights — Shiftora</title>', 'insights title'],
+  [insights, '<title>The AI Frontier, Every Week — Shiftora Insights</title>', 'insights title'],
   [insights, '<meta name="theme-color" content="#090a0a" />', 'insights browser color'],
   [insights, 'The AI frontier,', 'insights heading'],
   [insights, 'Written with AI each week from the sources linked.', 'insights disclosure'],
   [insights, 'action="https://buttondown.com/api/emails/embed-subscribe/shiftora"', 'newsletter sign-up form'],
-  [careers, '<title>Careers — Shiftora</title>', 'careers title'],
+  [careers, '<title>Careers for AI, Data and Software Engineers — Shiftora</title>', 'careers title'],
   [careers, '<meta name="theme-color" content="#eeece5" />', 'careers browser color'],
   [careers, '<h1>Careers</h1>', 'careers heading'],
   [visibleCareersText, 'Appointment to Shiftora is reserved for people of uncommon judgment and technical depth', 'careers opening'],
@@ -229,7 +229,7 @@ const engagementsGraph = assertJsonLd(engagements, 'engagements page');
 const careersGraph = assertJsonLd(careers, 'careers page');
 const homeOrganization = homeGraph.find((node) => node['@type'] === 'Organization');
 if (!homeOrganization || homeOrganization.description !== expectedDefaultDescription) {
-  throw new Error('Verification failed: Organization description omits or alters the approved authority sequence.');
+  throw new Error('Verification failed: Organization description must match the approved home description.');
 }
 if (JSON.stringify(homeOrganization).includes('Worldwide')) {
   throw new Error('Verification failed: structured data contains an unsupported worldwide claim.');
@@ -261,8 +261,35 @@ const sitemapUrls = sitemap.match(/<loc>/g)?.length ?? 0;
 if (sitemapUrls !== 11 || !sitemap.includes('/engagements</loc>') || !sitemap.includes('/insights</loc>') || !sitemap.includes('/careers</loc>') || sitemap.includes('/mandates</loc>') || sitemap.includes('/work</loc>')) {
   throw new Error('Verification failed: sitemap must contain the four principal pages and seven engagement records.');
 }
-if (sitemap.includes('<lastmod>')) {
-  throw new Error('Verification failed: sitemap lastmod must be omitted until true per-route revision dates are available.');
+/* Only Insights carries a revision date: the day of its newest brief. A build date would mislead crawlers. */
+const revisions = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)];
+if (count(sitemap, /<lastmod>/g) !== 1 || revisions[0]?.[1] !== 'https://www.shiftora.ai/insights' || !insights.includes(`id="issue-${revisions[0][2]}"`)) {
+  throw new Error('Verification failed: sitemap lastmod belongs only on Insights, and must be the date of its newest brief.');
+}
+
+/* What search engines and AI assistants are given must restate the pages, and only the pages. */
+const llms = readFileSync('dist/llms.txt', 'utf8');
+const llmsFull = readFileSync('dist/llms-full.txt', 'utf8');
+const robots = readFileSync('dist/robots.txt', 'utf8');
+for (const [document, phrase, label] of [
+  [llms, '# Shiftora\n', 'llms.txt title'],
+  [llms, 'We design, build and run AI systems tailored to how your enterprise works.', 'llms.txt summary'],
+  [llms, '(https://www.shiftora.ai/llms-full.txt)', 'llms.txt link to the full text'],
+  [llmsFull, 'One platform powering visas across borders', 'llms-full.txt engagements'],
+  [llmsFull, 'Engineers who think clearly and build well.', 'llms-full.txt careers'],
+  [robots, 'Sitemap: https://www.shiftora.ai/sitemap.xml', 'robots.txt sitemap'],
+  [home, '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />', 'home indexing policy'],
+  [home, '<link rel="canonical" href="https://www.shiftora.ai/" />', 'home canonical address'],
+]) {
+  if (!document.includes(phrase)) throw new Error(`Verification failed: missing ${label} (${phrase})`);
+}
+for (const text of [llms, llmsFull, JSON.stringify(homeGraph)]) {
+  if (/world governments|strategy and systems firm|governed twice/i.test(text)) {
+    throw new Error('Verification failed: search and AI-assistant text still carries the retired description.');
+  }
+}
+if (!Array.isArray(homeOrganization.hasOfferCatalog?.itemListElement) || homeOrganization.hasOfferCatalog.itemListElement.length !== 4) {
+  throw new Error('Verification failed: Organization must list the four kinds of work shown on the home page.');
 }
 if (home.includes('"areaServed"') || engagements.includes('"areaServed"')) {
   throw new Error('Verification failed: office locations must not be inferred as an areaServed claim.');

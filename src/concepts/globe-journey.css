@@ -43,19 +43,25 @@ main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background
 @media(max-width:480px){.globe-journey{--globe-header:84px}}
 /* Keep this query identical to COMPACT in globeScene.ts. The globe sits under the hero and scrolls with the page. */
 @media(max-width:700px),(max-aspect-ratio:17/20){
-  .globe-stage{position:absolute;inset:calc(-1*var(--globe-header)) 0 auto;height:122svh;margin:0}
-  .globe-journey .opening-mandate{min-height:calc(122svh - var(--globe-header))}
+  /* --words: where the opening words end, from opening-mandate.css (two title lines, three of the lede). --size: the globe's width, as large as fits whole between the words and the foot of the screen. */
+  .globe-journey{--words:calc(var(--globe-header) + 84px + 1.88*clamp(42px,13.2vw,84px) + 3.54*clamp(19px,5.4vw,26px));--size:clamp(220px,100svh - var(--words) - 30px,min(92vw,560px));--stage:max(122svh,var(--words) + var(--size) + 60px)}
+  .globe-stage{position:absolute;inset:calc(-1*var(--globe-header)) 0 auto;height:var(--stage);margin:0}
+  .globe-journey .opening-mandate{min-height:calc(var(--stage) - var(--globe-header))}
   .globe-scene,.globe-scene[data-scene=work]{width:100%;min-height:0;margin-top:0;padding:72px var(--estate-gutter)}
   .globe-scene h2{font-size:clamp(36px,min(10vw,6.4svh),68px)}
   .globe-scene p{margin-top:18px;font-size:clamp(17px,4.7vw,25px)}
-  .globe-stage[data-part=end]{inset:auto 0 0}
-  .globe-stage__poster{--unit:min(100vw,61svh);top:72%;left:61%}
+  .globe-stage[data-part=end]{inset:auto 0 0;height:122svh}
+  /* The globe is .92 of --unit wide (SMALL.s in globeScene.ts, which reads this box to place the 3D globe). */
+  .globe-stage__poster{--unit:calc(var(--size)/.92);top:max(var(--words) + 20px + var(--size)/2,(var(--words) + 100svh)/2);left:50%}
+  .globe-stage[data-part=end] .globe-stage__poster{--unit:min(100vw,61svh);top:72%}
   .globe-contact{justify-content:flex-start;min-height:100svh;padding-block:72px 62svh}
 }
 @media(max-width:480px){.globe-scene--firm dl>div{grid-template-columns:1fr}}
 /* Without the globe, the copy reads as an ordinary page. */
 .globe-journey[data-globe=off] .opening-mandate{min-height:70svh}
 .globe-journey[data-globe=off] .globe-scene{width:100%;min-height:0;margin-top:0}
+/* On small screens the drawn globe stays whole under the opening words. */
+@media(max-width:700px),(max-aspect-ratio:17/20){.globe-journey[data-globe=off] .opening-mandate{min-height:calc(var(--words) + var(--size) + 40px - var(--globe-header))}}
 @media(prefers-reduced-motion:reduce){
   .globe-stage{position:absolute;inset:calc(-1*var(--globe-header)) 0 auto;margin:0}
   .globe-stage__poster,.globe-stage canvas{transition:none}

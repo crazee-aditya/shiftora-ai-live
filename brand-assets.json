@@ -8,12 +8,12 @@
     "rendererVersion": "0.35.6"
   },
   "sources": {
-    "scripts/og-image.svg": "30e3e1548df1168e93a38b4cb8d87b908a2613feab17fb87b8fff0ecbb088ae8",
+    "scripts/og-image.svg": "eda2ee38227d318dad2dbd0e9f6b6cc7992906798f5d8c3a91f3ba8ed75ec517",
     "scripts/logo-512.svg": "0b8f399412d4507e2d3d2ecd6f89efc73a7aa58a6f2765d65538c8e3660a31c8",
     "public/favicon.svg": "ecb0b60a82274f8c90de732c5aa4a9b1beafbcd515ed89587f0c7c2bbb844afe"
   },
   "outputs": {
-    "public/og-image.png": "91b950cf20cd3ba6f9c233926f2717e42b86e5f256b07433bd55b65d380ef084",
+    "public/og-image.png": "37d230f59edc2c51c9454dcb10a76d0f28552c3d0ebd6aeab0074b355de8dd9d",
     "public/logo-512.png": "9e5f48e2b390424f23cd07b4cda9e8bee3088b998bf378db5fca161f8cd0bc94"
   }
 }
