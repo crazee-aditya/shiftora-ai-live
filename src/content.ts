@@ -247,6 +247,7 @@ export const ENGAGEMENT_CHAPTERS: EngagementChapter[] = [
   },
 ];
 
-export const ENGAGEMENT_NAMES = ENGAGEMENT_CHAPTERS.flatMap((chapter) =>
+/* Marked pure so the retired records stay out of the pages' script when nothing uses them. */
+export const ENGAGEMENT_NAMES = /* @__PURE__ */ ENGAGEMENT_CHAPTERS.flatMap((chapter) =>
   chapter.records.map((record) => record.title)
 );

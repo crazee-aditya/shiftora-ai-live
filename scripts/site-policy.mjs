@@ -8,6 +8,14 @@ export const RETIRED_PATHS = Object.freeze([
   '/blog/rebuilding-a-core-platform-without-breaking-it',
   '/blog/what-does-a-custom-enterprise-ai-engagement-cost',
   '/blog/what-is-an-ai-native-enterprise',
+  // The seven engagement records from before the December 2026 site. Engagements is now one page of cards.
+  '/engagements/command-across-a-sovereign-logistics-network',
+  '/engagements/govern-passage-across-borders',
+  '/engagements/place-a-legal-institution-s-memory-beside-every-decision',
+  '/engagements/keep-frontier-intelligence-inside-the-institution',
+  '/engagements/govern-the-making-of-a-city',
+  '/engagements/make-capital-answer-to-strategy',
+  '/engagements/put-live-judgment-inside-every-commercial-conversation',
 ]);
 
 export const SITE_CSP =

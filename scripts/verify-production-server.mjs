@@ -80,8 +80,6 @@ try {
   const engagementsText = await engagements.text();
   const careers = await fetch(`${baseUrl}/careers`);
   const careersText = await careers.text();
-  const engagementDetail = await fetch(`${baseUrl}/engagements/govern-the-making-of-a-city`);
-  const engagementDetailText = await engagementDetail.text();
   const notFound = await fetch(`${baseUrl}/not-a-page`);
   const notFoundText = await notFound.text();
   const retiredResponses = await Promise.all(
@@ -92,7 +90,6 @@ try {
     ['home', home, 200, homeText, 'opening-mandate__title'],
     ['engagements', engagements, 200, engagementsText, 'One platform powering visas across borders'],
     ['careers', careers, 200, careersText, 'Email to apply'],
-    ['engagement detail', engagementDetail, 200, engagementDetailText, 'Govern the making of a city'],
     ['404', notFound, 404, notFoundText, 'This page does not exist.'],
   ]) {
     if (response.status !== expectedStatus) {

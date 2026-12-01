@@ -1,7 +1,6 @@
 import {
   APPLICATIONS, APPLICATION_RECORDS, CAREERS_PEOPLE, HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT, HOME_LEDE, INSIGHTS, PARTNER,
 } from './content';
-import { CONCEPT_RECORDS } from './concepts/conceptData';
 import { ISSUES } from './pages/insights';
 
 /*
@@ -118,10 +117,9 @@ function organizationGraph(): object[] {
 
 export function getRouteMeta(route: string): RouteMeta {
   const path = route.length > 1 ? route.replace(/\/+$/, '') : route;
-  const engagementSlug = path.startsWith('/engagements/') ? path.slice('/engagements/'.length) : null;
-  const engagement = engagementSlug ? CONCEPT_RECORDS.find(record => record.slug === engagementSlug) : null;
 
-  if (path === '/404') {
+  /* Anything that isn't one of the four pages is the not-found page, so a stray address is never indexed as Home. */
+  if (!['/', '/engagements', '/insights', '/careers'].includes(path)) {
     return {
       title: 'Page not found — Shiftora',
       description: 'The page you are looking for does not exist.',
@@ -232,37 +230,6 @@ export function getRouteMeta(route: string): RouteMeta {
     };
   }
 
-  if (engagement) {
-    const canonical = `${SITE.origin}/engagements/${engagement.slug}`;
-    return {
-      title: `${engagement.title} — Shiftora`,
-      description: engagement.description,
-      canonical,
-      ogType: 'article',
-      themeColor: '#eeece5',
-      jsonLd: [
-        ...organizationGraph(),
-        {
-          '@type': 'WebPage',
-          '@id': `${canonical}#page`,
-          name: engagement.title,
-          description: engagement.description,
-          url: canonical,
-          isPartOf: { '@id': `${SITE.origin}/#website` },
-          about: { '@id': `${SITE.origin}/#organization` },
-        },
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Shiftora', item: `${SITE.origin}/` },
-            { '@type': 'ListItem', position: 2, name: 'Engagements', item: `${SITE.origin}/engagements` },
-            { '@type': 'ListItem', position: 3, name: engagement.title, item: canonical },
-          ],
-        },
-      ],
-    };
-  }
-
   return {
     title: SITE.defaultTitle,
     description: SITE.defaultDescription,
@@ -324,7 +291,7 @@ export function renderHead(meta: RouteMeta): string {
 }
 
 export function allRoutes(): string[] {
-  return ['/', '/engagements', '/insights', '/careers', ...CONCEPT_RECORDS.map(record => `/engagements/${record.slug}`)];
+  return ['/', '/engagements', '/insights', '/careers'];
 }
 
 /* Only Insights has a true revision date: the day of its newest brief. */
@@ -334,7 +301,6 @@ export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod
     { loc: `${SITE.origin}/engagements`, priority: '0.9' },
     { loc: `${SITE.origin}/insights`, priority: '0.8', lastmod: ISSUES[0]?.date },
     { loc: `${SITE.origin}/careers`, priority: '0.7' },
-    ...CONCEPT_RECORDS.map(record => ({ loc: `${SITE.origin}/engagements/${record.slug}`, priority: '0.6' })),
   ];
 }
 

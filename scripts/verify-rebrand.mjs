@@ -258,8 +258,8 @@ if (!careersPage || careersPage.url !== 'https://www.shiftora.ai/careers') {
 }
 
 const sitemapUrls = sitemap.match(/<loc>/g)?.length ?? 0;
-if (sitemapUrls !== 11 || !sitemap.includes('/engagements</loc>') || !sitemap.includes('/insights</loc>') || !sitemap.includes('/careers</loc>') || sitemap.includes('/mandates</loc>') || sitemap.includes('/work</loc>')) {
-  throw new Error('Verification failed: sitemap must contain the four principal pages and seven engagement records.');
+if (sitemapUrls !== 4 || sitemap.includes('/engagements/') || !sitemap.includes('/engagements</loc>') || !sitemap.includes('/insights</loc>') || !sitemap.includes('/careers</loc>') || sitemap.includes('/mandates</loc>') || sitemap.includes('/work</loc>')) {
+  throw new Error('Verification failed: sitemap must contain the four pages and nothing else.');
 }
 /* Only Insights carries a revision date: the day of its newest brief. A build date would mislead crawlers. */
 const revisions = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)];
