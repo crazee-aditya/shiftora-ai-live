@@ -267,6 +267,11 @@ if (count(sitemap, /<lastmod>/g) !== 1 || revisions[0]?.[1] !== 'https://www.shi
   throw new Error('Verification failed: sitemap lastmod belongs only on Insights, and must be the date of its newest brief.');
 }
 
+/* A title set by script replaces the built one for every crawler that runs scripts. */
+if (source.includes('document.title')) {
+  throw new Error('Verification failed: page titles come from src/seo.ts at build time and must not be set again in the browser.');
+}
+
 /* What search engines and AI assistants are given must restate the pages, and only the pages. */
 const llms = readFileSync('dist/llms.txt', 'utf8');
 const llmsFull = readFileSync('dist/llms-full.txt', 'utf8');
