@@ -1,5 +1,7 @@
 import EstateConcept from './concepts/EstateConcept';
 import WorkOverview from './concepts/WorkOverview';
+import PostQuantumMigration from './pages/PostQuantumMigration';
+import { SECURITY_CAPABILITY } from './content';
 import CareersPage from './pages/CareersPage';
 import InsightsPage from './pages/InsightsPage';
 import NotFound from './pages/NotFound';
@@ -15,6 +17,7 @@ export default function App({ route }: { route?: string }) {
   /* Each page's title is written into its HTML when the site is built (src/seo.ts). Don't set it again here. */
   if (path === '/') return <EstateConcept basePath="" />;
   if (path === '/engagements') return <WorkOverview />;
+  if (path === SECURITY_CAPABILITY.path) return <PostQuantumMigration />;
   if (path === '/insights') return <InsightsPage />;
   if (path === '/careers') return <CareersPage concept="estate" basePath="" />;
   return <NotFound />;

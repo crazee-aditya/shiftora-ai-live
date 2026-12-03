@@ -102,6 +102,10 @@ export const APPLICATION_RECORDS: Application[] = [
 
 export const SECURITY_CAPABILITY = {
   label: 'Security engineering',
+  path: '/engagements/post-quantum-cryptography-migration',
+  service: 'Post-quantum cryptography migration',
+  updated: '2026-12-03',
+  description: 'Shiftora helps enterprise security teams assess post-quantum readiness, inventory cryptographic dependencies and pilot NIST-standard key exchange and digital signatures.',
   title: 'Preparing for post-quantum cryptography',
   body: 'We’ve built customer platforms that connect to payment providers through APIs. We help teams identify where their systems exchange keys or verify digital signatures, then test NIST-standard post-quantum alternatives before a wider rollout.',
   statement: {
@@ -109,6 +113,28 @@ export const SECURITY_CAPABILITY = {
     label: 'Read Anthropic’s statement on X',
     href: 'https://x.com/AnthropicAI/status/2128328091781226844',
   },
+  sections: [
+    {
+      title: 'What changes with post-quantum cryptography?',
+      body: 'Post-quantum cryptography (PQC) uses algorithms designed to resist attacks by both conventional and future quantum computers. For an enterprise, migration starts with two questions. How do systems establish shared keys for confidential connections? How do they verify digital signatures on software, documents and messages?',
+    },
+    {
+      title: 'Where should a readiness assessment start?',
+      body: 'Choose one business workflow and trace its cryptographic dependencies. For a payment API, that can include the TLS connection to the provider, the certificate used to identify it and the signing keys used to verify callbacks. A cryptographic inventory records which team or vendor controls each dependency, how long the data must stay confidential and what would have to change.',
+    },
+    {
+      title: 'Which NIST standards apply?',
+      body: 'ML-KEM (FIPS 203) lets two parties establish a shared secret. ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) are digital signature standards. A migration plan treats key establishment and signing as separate decisions, because they protect different parts of a system.',
+    },
+    {
+      title: 'What does a migration pilot test?',
+      body: 'Start with one integration in a test environment. Check whether both ends support the proposed change, measure its effect on latency and message size, and test the rollback path. The results help the team decide which dependencies are ready, which need a vendor change and which to migrate next.',
+    },
+  ],
+  sources: [
+    { label: 'NIST post-quantum cryptography standards', href: 'https://csrc.nist.gov/projects/post-quantum-cryptography' },
+    { label: 'Joint industry statement on the transition', href: 'https://openai.com/index/joint-statement-post-quantum-cryptography/' },
+  ],
 } as const;
 
 /* Each point reflects how the October 2026 portfolio says an engagement runs. */

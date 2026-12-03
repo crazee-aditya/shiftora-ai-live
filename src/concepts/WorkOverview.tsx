@@ -63,7 +63,7 @@ export default function WorkOverview() {
                   <img src="/photos/topic-chips.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" />
                   <div className="work-capability__heading">
                     <p>{SECURITY_CAPABILITY.label}<span className="work-capability__new">New</span></p>
-                    <h3>{SECURITY_CAPABILITY.title}</h3>
+                    <h3><a href={SECURITY_CAPABILITY.path}>{SECURITY_CAPABILITY.title}</a></h3>
                   </div>
                   <div className="work-capability__copy">
                     <p className="work-capability__body">{SECURITY_CAPABILITY.body}</p>

@@ -118,8 +118,7 @@ function organizationGraph(): object[] {
 export function getRouteMeta(route: string): RouteMeta {
   const path = route.length > 1 ? route.replace(/\/+$/, '') : route;
 
-  /* Anything that isn't one of the four pages is the not-found page, so a stray address is never indexed as Home. */
-  if (!['/', '/engagements', '/insights', '/careers'].includes(path)) {
+  if (!allRoutes().includes(path)) {
     return {
       title: 'Page not found — Shiftora',
       description: 'The page you are looking for does not exist.',
@@ -128,6 +127,34 @@ export function getRouteMeta(route: string): RouteMeta {
       themeColor: '#eeece5',
       jsonLd: [],
       robots: 'noindex, follow',
+    };
+  }
+
+  if (path === SECURITY_CAPABILITY.path) {
+    const service = SECURITY_CAPABILITY;
+    const canonical = SITE.origin + service.path;
+    return {
+      title: 'Post-Quantum Cryptography Migration & PQC Readiness | Shiftora',
+      description: service.description,
+      canonical,
+      ogType: 'website',
+      themeColor: '#eeece5',
+      jsonLd: [
+        ...organizationGraph(),
+        {
+          '@type': 'WebPage', '@id': canonical + '#page', url: canonical,
+          name: service.service, description: service.description, dateModified: service.updated,
+          isPartOf: { '@id': SITE.origin + '/#website' },
+          mainEntity: { '@id': canonical + '#service' },
+          citation: [...service.sources, service.statement].map(source => source.href),
+        },
+        {
+          '@type': 'Service', '@id': canonical + '#service', url: canonical,
+          name: service.service, serviceType: service.service, description: service.description,
+          provider: { '@id': SITE.origin + '/#organization' },
+        },
+        crumbs(['Shiftora', '/'], ['Engagements', '/engagements'], [service.service, service.path]),
+      ],
     };
   }
 
@@ -166,6 +193,8 @@ export function getRouteMeta(route: string): RouteMeta {
                 item: {
                   '@type': 'Service',
                   name: SECURITY_CAPABILITY.title,
+                  '@id': SITE.origin + SECURITY_CAPABILITY.path + '#service',
+                  url: SITE.origin + SECURITY_CAPABILITY.path,
                   serviceType: SECURITY_CAPABILITY.label,
                   description: SECURITY_CAPABILITY.body,
                 },
@@ -304,14 +333,15 @@ export function renderHead(meta: RouteMeta): string {
 }
 
 export function allRoutes(): string[] {
-  return ['/', '/engagements', '/insights', '/careers'];
+  return ['/', '/engagements', SECURITY_CAPABILITY.path, '/insights', '/careers'];
 }
 
-/* Only Insights has a true revision date: the day of its newest brief. */
+/* Supply known editorial revision dates rather than the build date. */
 export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod?: string }> {
   return [
     { loc: `${SITE.origin}/`, priority: '1.0' },
-    { loc: `${SITE.origin}/engagements`, priority: '0.9' },
+    { loc: `${SITE.origin}/engagements`, priority: '0.9', lastmod: SECURITY_CAPABILITY.updated },
+    { loc: SITE.origin + SECURITY_CAPABILITY.path, priority: '0.8', lastmod: SECURITY_CAPABILITY.updated },
     { loc: `${SITE.origin}/insights`, priority: '0.8', lastmod: ISSUES[0]?.date },
     { loc: `${SITE.origin}/careers`, priority: '0.7' },
   ];
@@ -319,11 +349,12 @@ export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod
 
 /*
  * The site in plain text for AI assistants, following the llms.txt convention: /llms.txt is a short guide with links,
- * /llms-full.txt carries the full wording of the four pages. Both are built from the pages' own content, so they can't drift.
+ * /llms-full.txt carries the full wording of the public pages. Both are built from the pages' own content, so they can't drift.
  */
 const PAGES = [
   ['Home', '/', HOME_LEDE],
   ['Engagements', '/engagements', `${APPLICATIONS.title.join(' ')}, shown by industry, plus post-quantum migration services.`],
+  [SECURITY_CAPABILITY.service, SECURITY_CAPABILITY.path, SECURITY_CAPABILITY.description],
   ['Insights', '/insights', `${INSIGHTS.body} ${INSIGHTS.note}`],
   ['Careers', '/careers', CAREERS_PEOPLE.lead],
 ] as const;
@@ -419,6 +450,13 @@ export function llmsFull(): string {
     SECURITY_CAPABILITY.body,
     '',
     `${SECURITY_CAPABILITY.statement.summary} [${SECURITY_CAPABILITY.statement.label}](${SECURITY_CAPABILITY.statement.href}).`,
+    '',
+    `## ${SECURITY_CAPABILITY.service} (${SITE.origin}${SECURITY_CAPABILITY.path})`,
+    '',
+    SECURITY_CAPABILITY.description,
+    '',
+    ...SECURITY_CAPABILITY.sections.flatMap(section => [`### ${section.title}`, '', section.body, '']),
+    ...SECURITY_CAPABILITY.sources.map(source => `- [${source.label}](${source.href})`),
     '',
     `## Insights (${SITE.origin}/insights)`,
     '',

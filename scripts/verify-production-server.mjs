@@ -78,6 +78,8 @@ try {
   const homeText = await home.text();
   const engagements = await fetch(`${baseUrl}/engagements`);
   const engagementsText = await engagements.text();
+  const migration = await fetch(`${baseUrl}/engagements/post-quantum-cryptography-migration`);
+  const migrationText = await migration.text();
   const careers = await fetch(`${baseUrl}/careers`);
   const careersText = await careers.text();
   const notFound = await fetch(`${baseUrl}/not-a-page`);
@@ -89,6 +91,7 @@ try {
   for (const [label, response, expectedStatus, text, marker] of [
     ['home', home, 200, homeText, 'opening-mandate__title'],
     ['engagements', engagements, 200, engagementsText, 'One platform powering visas across borders'],
+    ['migration', migration, 200, migrationText, '<h1>Post-quantum cryptography migration</h1>'],
     ['careers', careers, 200, careersText, 'Email to apply'],
     ['404', notFound, 404, notFoundText, 'This page does not exist.'],
   ]) {

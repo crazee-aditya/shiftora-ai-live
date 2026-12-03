@@ -5,6 +5,9 @@ const home = readFileSync('dist/index.html', 'utf8');
 const engagements = readFileSync('dist/engagements/index.html', 'utf8');
 const insights = readFileSync('dist/insights/index.html', 'utf8');
 const careers = readFileSync('dist/careers/index.html', 'utf8');
+const servicePath = '/engagements/post-quantum-cryptography-migration';
+const serviceUrl = 'https://www.shiftora.ai' + servicePath;
+const migration = readFileSync('dist' + servicePath + '/index.html', 'utf8');
 const notFound = readFileSync('dist/404.html', 'utf8');
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
 const visibleHome = home.slice(home.indexOf('<body'));
@@ -217,7 +220,7 @@ if (count(visibleEngagements, /<li class="work-capability">/g) !== 1) {
   throw new Error('Verification failed: expected one security capability after the eight case studies.');
 }
 
-if ([home, engagements, insights, careers].some((page) => count(page, /<h1\b/g) !== 1)) {
+if ([home, engagements, migration, insights, careers].some((page) => count(page, /<h1\b/g) !== 1)) {
   throw new Error('Verification failed: each public page must contain exactly one H1.');
 }
 if (count(engagements, /<li class="work-card"/g) !== engagementTitles.length) {
@@ -269,14 +272,27 @@ if (!careersPage || careersPage.url !== 'https://www.shiftora.ai/careers') {
   throw new Error('Verification failed: Careers JSON-LD page is missing or malformed.');
 }
 
-const sitemapUrls = sitemap.match(/<loc>/g)?.length ?? 0;
-if (sitemapUrls !== 4 || sitemap.includes('/engagements/') || !sitemap.includes('/engagements</loc>') || !sitemap.includes('/insights</loc>') || !sitemap.includes('/careers</loc>') || sitemap.includes('/mandates</loc>') || sitemap.includes('/work</loc>')) {
-  throw new Error('Verification failed: sitemap must contain the four pages and nothing else.');
+const expectedPaths = ['/', '/engagements', servicePath, '/insights', '/careers'];
+const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+if (locations.length !== expectedPaths.length || expectedPaths.some(path => !locations.includes('https://www.shiftora.ai' + path))) {
+  throw new Error('Verification failed: sitemap routes do not match the five public pages.');
 }
-/* Only Insights carries a revision date: the day of its newest brief. A build date would mislead crawlers. */
-const revisions = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)];
-if (count(sitemap, /<lastmod>/g) !== 1 || revisions[0]?.[1] !== 'https://www.shiftora.ai/insights' || !insights.includes(`id="issue-${revisions[0][2]}"`)) {
-  throw new Error('Verification failed: sitemap lastmod belongs only on Insights, and must be the date of its newest brief.');
+const revisions = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(match => [match[1], match[2]]));
+const serviceGraph = assertJsonLd(migration, 'migration service');
+const servicePage = serviceGraph.find(node => node['@type'] === 'WebPage');
+const service = serviceGraph.find(node => node['@type'] === 'Service');
+if (!servicePage?.dateModified || revisions.size !== 3 ||
+    revisions.get(serviceUrl) !== servicePage.dateModified ||
+    revisions.get('https://www.shiftora.ai/engagements') !== servicePage.dateModified ||
+    !insights.includes('id="issue-' + revisions.get('https://www.shiftora.ai/insights') + '"')) {
+  throw new Error('Verification failed: sitemap dates must match the editorial updates.');
+}
+if (service?.url !== serviceUrl || service.provider?.['@id'] !== 'https://www.shiftora.ai/#organization' ||
+    servicePage.mainEntity?.['@id'] !== service['@id'] ||
+    !migration.includes('<link rel="canonical" href="' + serviceUrl + '"') ||
+    !securityCard.includes('href="' + servicePath + '"') ||
+    !migration.slice(migration.indexOf('<body')).includes('ML-KEM (FIPS 203)')) {
+  throw new Error('Verification failed: service content, attribution, canonical URL or internal link is missing.');
 }
 
 /* A title set by script replaces the built one for every crawler that runs scripts. */
@@ -289,6 +305,8 @@ const llms = readFileSync('dist/llms.txt', 'utf8');
 const llmsFull = readFileSync('dist/llms-full.txt', 'utf8');
 const robots = readFileSync('dist/robots.txt', 'utf8');
 for (const [document, phrase, label] of [
+  [llms, serviceUrl, 'service discovery URL'],
+  [llmsFull, serviceUrl, 'full service discovery URL'],
   [llms, '# Shiftora\n', 'llms.txt title'],
   [llms, 'We design, build and run AI systems tailored to how your enterprise works.', 'llms.txt summary'],
   [llms, '(https://www.shiftora.ai/llms-full.txt)', 'llms.txt link to the full text'],
@@ -321,4 +339,4 @@ if (logoSize.width !== 512 || logoSize.height !== 512) {
   throw new Error('Verification failed: organization logo must be 512×512.');
 }
 
-console.log('Verified the Shiftora public site: four pages, eight case studies and the post-quantum migration service.');
+console.log('Verified the Shiftora public site: five pages, eight case studies and the post-quantum migration service.');

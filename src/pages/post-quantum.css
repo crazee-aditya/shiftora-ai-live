@@ -1,0 +1,12 @@
+.pqc-page main{max-width:78rem;margin:auto;padding:clamp(36px,6vw,90px) var(--estate-gutter)}
+.pqc-intro{padding-bottom:clamp(35px,5vw,70px)}
+.pqc-intro nav{font-size:14px;color:#50534a}
+.pqc-intro h1{max-width:19ch;margin:.5em 0 .34em;font-size:clamp(38px,6.4vw,88px);font-weight:500;line-height:1.02;letter-spacing:-.052em}
+.pqc-intro p{max-width:52ch;margin:0;font-size:clamp(20px,2.2vw,30px);line-height:1.35;letter-spacing:-.02em}
+.pqc-reading section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);align-items:start;gap:12px clamp(24px,5vw,80px);padding:clamp(24px,3vw,42px) 0;border-top:1px solid var(--estate-line)}
+.pqc-reading h2{grid-row:1/span 3;margin:0;font-size:clamp(22px,2.3vw,32px);font-weight:500;line-height:1.13;letter-spacing:-.03em}
+.pqc-reading p,.pqc-reading ul{margin:0;font-size:clamp(16px,1.4vw,20px);line-height:1.55}
+.pqc-reading ul{padding:0;list-style:none}
+.pqc-reading li+li{margin-top:6px}
+.pqc-page main a{text-decoration:underline;text-underline-offset:.17em;text-decoration-thickness:1px}
+@media(max-width:700px){.pqc-reading section{grid-template-columns:1fr}.pqc-reading h2{grid-row:auto}}
