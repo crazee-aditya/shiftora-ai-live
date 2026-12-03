@@ -100,6 +100,17 @@ export const APPLICATION_RECORDS: Application[] = [
   },
 ];
 
+export const SECURITY_CAPABILITY = {
+  label: 'Security engineering',
+  title: 'Preparing for post-quantum cryptography',
+  body: 'We’ve built customer platforms that connect to payment providers through APIs. We help teams identify where their systems exchange keys or verify digital signatures, then test NIST-standard post-quantum alternatives before a wider rollout.',
+  statement: {
+    summary: 'Anthropic and seven other companies are urging organizations to speed up the transition.',
+    label: 'Read Anthropic’s statement on X',
+    href: 'https://x.com/AnthropicAI/status/2128328091781226844',
+  },
+} as const;
+
 /* Each point reflects how the October 2026 portfolio says an engagement runs. */
 export const PARTNER = {
   label: 'How we work together',

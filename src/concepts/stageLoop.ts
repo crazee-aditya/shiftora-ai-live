@@ -183,7 +183,7 @@ export function createLoop(holder: HTMLElement, light: boolean) {
     },
   };
   return {
-    renderer, scene, camera, view,
+    renderer, scene, camera, view, dispose: controls.dispose,
     start(next: (delta: number) => void) {
       draw = next;
       observer.observe(holder);

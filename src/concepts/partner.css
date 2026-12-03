@@ -22,3 +22,11 @@
   .partner details[open]::details-content{block-size:auto}
 }
 @media(prefers-reduced-motion:reduce){.partner summary span::after{transition:none}}
+
+.partner { background: #19282e; color: #f4f1e9; }
+.partner__photo { clip-path: none; }
+.partner__label { color: #b6c6c9; }
+.partner__list, .partner details { border-color: #526065; }
+.partner details p { color: #d4ddde; }
+.partner summary { transition: color .18s ease; }
+.partner summary:hover { color: #bddee7; }

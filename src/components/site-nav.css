@@ -6,3 +6,7 @@
 @media(max-width:480px){:is(.estate-header,.brand-header) .site-nav{gap:13px;font-size:13px}}
 @media(max-width:359px){:is(.estate-header,.brand-header),.careers-page[data-concept=estate] .brand-header{gap:8px;padding-inline:16px}:is(.estate-header .estate-wordmark,.brand-header .brand-wordmark,.careers-page[data-concept=estate] .brand-wordmark){font-size:28px}:is(.estate-header,.brand-header) .site-nav{gap:5px;font-size:12px}.estate-page .site-nav a,.site-nav a{justify-content:center;min-width:46px}}
 @media(prefers-reduced-motion:reduce){.site-nav a::after{transition:none}}
+
+:is(.estate-header,.brand-header) .site-nav a::after { bottom: 7px; transform-origin: right; }
+:is(.estate-header,.brand-header) .site-nav a:hover::after,
+:is(.estate-header,.brand-header) .site-nav a[aria-current]::after { transform: scaleX(1); transform-origin: left; }

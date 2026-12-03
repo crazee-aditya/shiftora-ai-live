@@ -1,9 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { DirectionalArrow } from '../components/DirectionalArrow';
 import { HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT } from '../content';
 import PartnerSection from './PartnerSection';
 import OpeningMandate from './OpeningMandate';
-import { useStage } from './useStage';
+import { useReducedMotion, useStage } from './useStage';
 import './globe-journey.css';
 
 const loadGlobe = (holder: HTMLDivElement) => import('./globeScene').then(({ createGlobe }) => createGlobe(holder));
@@ -11,16 +11,34 @@ const loadGlobe = (holder: HTMLDivElement) => import('./globeScene').then(({ cre
 export default function GlobeJourney({ engagementsHref }: { engagementsHref: string }) {
   const journey = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  useStage(journey, stage, loadGlobe);
+  const still = useReducedMotion();
+  useStage(journey, stage, still ? null : loadGlobe);
+  useEffect(() => {
+    const root = journey.current;
+    const hero = root?.querySelector<HTMLElement>('.opening-mandate');
+    const title = hero?.querySelector('h1');
+    const lede = hero?.querySelector('.opening-mandate__lede');
+    if (!root || !hero || !title || !lede) return;
+    // Allow enough room beneath the actual mobile copy when it wraps or the reader enlarges the font.
+    const align = () => {
+      if (!window.matchMedia('(max-width:700px),(max-aspect-ratio:17/20)').matches) return;
+      const bottom = lede.getBoundingClientRect().bottom - hero.getBoundingClientRect().top;
+      root.style.setProperty('--hero-copy-end', `${bottom}px`);
+    };
+    const observer = new ResizeObserver(align);
+    observer.observe(hero);
+    observer.observe(title);
+    observer.observe(lede);
+    align();
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div ref={journey} className="globe-journey">
       <div ref={stage} className="globe-stage" aria-hidden="true">
-        {/* The first frame, drawn in the page itself. The canvas replaces it once ready. */}
-        <picture>
-          <source media="(max-width:700px),(max-aspect-ratio:17/20)" srcSet="/globe-outline-small.svg 1x, /globe-outline-small-fine.svg 2x" />
-          <img className="globe-stage__poster" src="/globe-outline.svg" srcSet="/globe-outline.svg 1x, /globe-outline-fine.svg 2x" alt="" />
-        </picture>
+        <div className="globe-stage__frame">
+          <img className="globe-stage__poster" src="/orbit/daylight.webp" alt="" width="1000" height="1000" {...{ fetchpriority: 'high' }} />
+        </div>
       </div>
       <div className="globe-journey__copy">
         <OpeningMandate />

@@ -75,7 +75,7 @@ const checks = [
   [home, 'href="/insights"', 'insights navigation'],
   [home, 'href="/careers"', 'careers navigation'],
   [home, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer">Request appointment', 'booking action'],
-  [home, 'src="/globe-outline.svg"', 'first frame of the globe, drawn in the page'],
+  [home, 'src="/orbit/daylight.webp"', 'first frame of the globe, visible before JavaScript starts'],
   [engagements, '<title>The Impact of Our Tailored AI Systems — Shiftora Engagements</title>', 'engagements title'],
   [engagements, '<meta name="theme-color" content="#090a0a" />', 'engagements browser color'],
   [engagements, 'The impact of our', 'engagements heading, first line'],
@@ -211,7 +211,11 @@ const engagementTitles = [
   'Support infrastructure built for scale',
   'A sales engine built on its own data',
 ];
-assertInOrder(visibleEngagements, engagementTitles, 'engagement order');
+const securityTitle = 'Preparing for post-quantum cryptography';
+assertInOrder(visibleEngagements, [...engagementTitles, securityTitle], 'engagement order');
+if (count(visibleEngagements, /<li class="work-capability">/g) !== 1) {
+  throw new Error('Verification failed: expected one security capability after the eight case studies.');
+}
 
 if ([home, engagements, insights, careers].some((page) => count(page, /<h1\b/g) !== 1)) {
   throw new Error('Verification failed: each public page must contain exactly one H1.');
@@ -220,9 +224,12 @@ if (count(engagements, /<li class="work-card"/g) !== engagementTitles.length) {
   throw new Error('Verification failed: Engagements must contain exactly eight cards.');
 }
 /* The work is described by industry only. No card may carry a link to a named record. */
-if (/<li class="work-card"[^]*?<a /.test(engagements.slice(0, engagements.indexOf('</ul>', engagements.indexOf('work-overview__cards'))).slice(engagements.indexOf('work-overview__cards')))) {
+const caseCards = engagements.match(/<li class="work-card"[^]*?<\/li>/g) ?? [];
+if (caseCards.some((card) => /<a\b/.test(card))) {
   throw new Error('Verification failed: Engagements cards must not link to individual records.');
 }
+const securityCard = engagements.match(/<li class="work-capability">[^]*?<\/li>/)?.[0] ?? '';
+assertInOrder(securityCard, ['Security engineering', '>New<', securityTitle, 'https://x.com/AnthropicAI/status/2128328091781226844', 'Read Anthropic’s statement on X'], 'security capability and source');
 
 const homeGraph = assertJsonLd(home, 'description page');
 const engagementsGraph = assertJsonLd(engagements, 'engagements page');
@@ -237,8 +244,13 @@ if (JSON.stringify(homeOrganization).includes('Worldwide')) {
 
 const engagementsCollection = engagementsGraph.find((node) => node['@type'] === 'CollectionPage');
 const engagementRecords = engagementsCollection?.mainEntity?.itemListElement;
-if (!Array.isArray(engagementRecords) || engagementRecords.length !== engagementTitles.length) {
-  throw new Error('Verification failed: Engagements JSON-LD must contain exactly eight records.');
+if (
+  !Array.isArray(engagementRecords) ||
+  engagementRecords.length !== engagementTitles.length + 1 ||
+  engagementRecords.at(-1)?.item?.['@type'] !== 'Service' ||
+  engagementRecords.at(-1)?.name !== securityTitle
+) {
+  throw new Error('Verification failed: Engagements JSON-LD must contain eight case studies followed by the security service.');
 }
 if (
   engagementRecords.some(
@@ -309,4 +321,4 @@ if (logoSize.width !== 512 || logoSize.height !== 512) {
   throw new Error('Verification failed: organization logo must be 512×512.');
 }
 
-console.log('Verified the Shiftora public site: four pages and eight engagement cards.');
+console.log('Verified the Shiftora public site: four pages, eight case studies and the post-quantum migration service.');

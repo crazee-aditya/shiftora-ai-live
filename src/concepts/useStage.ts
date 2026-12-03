@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 
 export interface StageScene {
   setProgress(progress: number): void;
@@ -6,6 +6,19 @@ export interface StageScene {
   setRunning(running: boolean): void;
   setStill(still: boolean): void;
   dispose(): void;
+}
+
+const motionQuery = '(prefers-reduced-motion: reduce)';
+const prefersStill = () => window.matchMedia(motionQuery).matches;
+const serverStill = () => true;
+function watchMotion(notify: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
+
+export function useReducedMotion() {
+  return useSyncExternalStore(watchMotion, prefersStill, serverStill);
 }
 
 /* Asked before loading, so browsers without 3D support never download the scene. */
@@ -29,7 +42,7 @@ const clamp = (value: number) => Math.max(0, Math.min(1, value));
 export function useStage<T extends StageScene>(
   journey: RefObject<HTMLElement | null>,
   stage: RefObject<HTMLDivElement | null>,
-  load: (holder: HTMLDivElement) => Promise<T>,
+  load: ((holder: HTMLDivElement) => Promise<T>) | null,
 ) {
   const active = useRef<T | null>(null);
 
@@ -37,7 +50,13 @@ export function useStage<T extends StageScene>(
     const root = journey.current;
     const holder = stage.current;
     if (!root || !holder) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!load) {
+      holder.dataset.part = 'start';
+      root.style.setProperty('--stage-progress', '0');
+      return;
+    }
+    delete root.dataset.globe;
+    const reduced = window.matchMedia(motionQuery);
     const blocks = Array.from(root.querySelectorAll<HTMLElement>('[data-scene]'));
     let disposed = false;
     let frame = 0;

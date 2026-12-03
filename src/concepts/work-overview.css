@@ -9,6 +9,21 @@
 .space-stage{position:sticky;top:0;z-index:0;height:100vh;height:100lvh;margin-top:calc(-1*var(--space-header));margin-bottom:calc(var(--space-header) - 100vh);margin-bottom:calc(var(--space-header) - 100lvh);overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1400ms ease}
 .space-stage[data-ready=true]{opacity:1}
 .space-stage canvas{display:block;width:100%;height:100%}
+
+/* This still is rendered with the opening camera, cloud deck and sunlight of the live scene. */
+.space-stage--galaxy:not([data-ready=true]){
+  position:absolute;
+  inset:calc(-1*var(--space-header)) 0 auto;
+  margin:0;
+  opacity:1;
+  background:#090a0a url('../assets/earth/engagements-horizon.webp') center / cover no-repeat;
+}
+.space-stage--galaxy:not([data-ready=true]) canvas{visibility:hidden}
+@media(max-width:700px),(max-aspect-ratio:17/20){
+  .space-stage--galaxy:not([data-ready=true]){
+    background-image:url('../assets/earth/engagements-horizon-phone.webp');
+  }
+}
 .space-copy{position:relative;z-index:1;overflow-x:clip}
 
 /* Wide-set capitals. The last letter's own spacing is pulled back so each line stays centred. */
@@ -31,10 +46,18 @@
 .work-overview h2{--ink:12.9;--gaps:22;font-size:clamp(18px,min(2.3vw,4.4svh),40px)}
 .work-overview__cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:clamp(12px,1.1vw,20px);margin:0;padding:0;list-style:none}
 
-.work-card{position:relative;background:#111315;clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px),0 20px)}
+.work-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-height:clamp(340px,58svh,580px);
+  background:#111315;
+  clip-path:polygon(20px 0,calc(100% - 20px) 0,100% 20px,100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px),0 20px);
+}
 .work-card::before{position:absolute;inset:0;background:rgba(120,150,185,.13);opacity:0;transition:opacity 200ms ease;content:'';pointer-events:none}
 .work-card:hover::before,.work-card[data-open=true]::before{opacity:1}
-.work-card__face{display:flex;flex-direction:column;justify-content:space-between;gap:36px;min-height:clamp(340px,58svh,580px);padding:var(--card-pad)}
+/* When a record opens, the photo gives room to its text within the card. */
+.work-card__face{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between;gap:36px;padding:var(--card-pad)}
 /* A photo fills each card's face and darkens toward the words. */
 .work-card__face{position:relative;isolation:isolate;overflow:hidden}
 .work-card__face img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform 900ms cubic-bezier(.2,.7,.2,1)}
@@ -43,7 +66,7 @@
 .work-card__face p{margin:0;padding-right:32px;color:#f1efe7;font-size:15px;line-height:1.3}
 .work-card h3{margin:0;font-size:clamp(27px,2.35vw,44px);font-weight:500;line-height:1.05;letter-spacing:-.036em}
 /* The second row is quieter, so the first four lead. */
-.work-card:nth-child(n+5) .work-card__face{min-height:clamp(230px,34svh,340px)}
+.work-card:nth-child(n+5){min-height:clamp(230px,34svh,340px)}
 .work-card:nth-child(n+5) h3{font-size:clamp(21px,1.6vw,30px)}
 .work-card button{display:block;width:100%;padding:0;border:0;color:inherit;background:none;font:inherit;letter-spacing:inherit;text-align:left;text-wrap:balance;cursor:pointer}
 .work-card button::after{position:absolute;inset:0;content:''}
@@ -57,6 +80,35 @@
 .work-card__detail{display:grid;grid-template-rows:0fr;padding:0 var(--card-pad);visibility:hidden;transition:grid-template-rows 360ms cubic-bezier(.2,.7,.2,1),padding 360ms cubic-bezier(.2,.7,.2,1),visibility 0s 360ms}
 [data-open=true] .work-card__detail{grid-template-rows:1fr;padding:6px var(--card-pad) calc(var(--card-pad) + 4px);visibility:visible;transition-delay:0s}
 .work-card__detail p{min-height:0;overflow:hidden;margin:0;color:#e6e3da;font-size:clamp(17px,1.2vw,20px);line-height:1.4;letter-spacing:-.01em}
+.work-card__detail p::before{content:'';display:block;width:32px;height:1px;margin:0 0 12px;background:#a1b8bf}
+
+/* A compact final entry for the service that follows the eight case studies. */
+.work-capability{
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:clamp(104px,12vw,190px) minmax(0,.78fr) minmax(0,1.22fr);
+  align-items:center;
+  gap:clamp(22px,3vw,56px);
+  padding:clamp(18px,2vw,32px) var(--card-pad);
+  border-block:1px solid var(--estate-line);
+  background:#101315;
+}
+.work-capability img{display:block;width:100%;height:clamp(88px,7vw,124px);object-fit:cover}
+.work-capability__heading p{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:0 0 8px;color:#b7c4c8;font-size:14px;line-height:1.3}
+.work-capability__new{display:inline-flex;align-items:center;gap:6px;color:#b7dfc5;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.work-capability__new::before{content:'';width:5px;height:5px;border-radius:50%;background:#a2e6b9;box-shadow:0 0 7px 1px #9be6b375}
+.work-capability h3{margin:0;font-size:clamp(24px,2.2vw,38px);font-weight:500;line-height:1.06;letter-spacing:-.036em;text-wrap:balance}
+.work-capability__body{max-width:65ch;margin:0;color:#deded8;font-size:clamp(16px,1.1vw,19px);line-height:1.45}
+.work-capability__reference{margin:12px 0 0;color:#b7c4c8;font-size:14px;line-height:1.5}
+.work-capability__reference a{display:inline-block;max-width:100%;padding-block:2px;color:#e6e9e5;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#778580}
+.work-capability__reference a:hover,.work-capability__reference a:focus-visible{text-decoration-color:currentColor;color:#fff}
+.work-capability__reference .directional-arrow{width:.75em;height:.75em;margin-inline-start:.4em}
+@media(max-width:700px){
+  .work-capability{grid-template-columns:minmax(0,1fr) 72px;gap:16px;align-items:center}
+  .work-capability__heading{grid-area:1/1}
+  .work-capability img{grid-area:1/2;height:72px}
+  .work-capability__copy{grid-column:1/-1}
+}
 
 /* As the view widens, the first title drifts apart. The second draws together as the galaxy settles. */
 @media(prefers-reduced-motion:no-preference){
@@ -66,19 +118,21 @@
   .space-stage[data-ready=true]~.space-copy .space-hero h1{--spread:calc(var(--rest) + (var(--fit) - var(--rest))*min(1,var(--stage-progress,0)*4.2))}
   .space-stage[data-ready=true]~.space-copy h2.space-title{--spread:calc(var(--rest) + (var(--fit) - var(--rest))*min(1,(1 - var(--stage-progress,1))*3.4));opacity:calc(var(--stage-progress,1)*3.4 - 2.4)}
 }
-@media(max-width:1023px){.work-overview__cards{grid-template-columns:1fr 1fr}.work-card__face{min-height:300px}.work-card:nth-child(n+5) .work-card__face{min-height:180px}}
+@media(max-width:1023px){.work-overview__cards{grid-template-columns:1fr 1fr}.work-card{min-height:300px}.work-card:nth-child(n+5){min-height:180px}}
 @media(max-width:700px){
   .space-hero h1{font-size:clamp(14px,4.5vw,30px)}
   .work-overview h2{font-size:clamp(12px,3.75vw,28px)}
   .insights-hero .space-title{--rest:.3em}
   .work-overview__cards{grid-template-columns:1fr;gap:10px}
-  .work-card__face,.work-card:nth-child(n+5) .work-card__face{gap:64px;min-height:0}
+  .work-card,.work-card:nth-child(n+5){min-height:0}
+  .work-card__face{gap:64px}
   .work-card__face::after{background:linear-gradient(rgba(9,10,10,.8),rgba(9,10,10,.5) 45%,rgba(9,10,10,.88))}
   .work-card h3,.work-card:nth-child(n+5) h3{font-size:clamp(24px,6.6vw,34px)}
 }
 /* Without the moving scene, the page is an ordinary one with no empty travel. */
 .space-journey[data-globe=off] .space-hero{height:auto}
 .space-journey[data-globe=off] .space-hero__frame{position:static;height:auto;padding-bottom:40px}
+.space-journey[data-globe=off]:has(.space-stage--galaxy) .space-hero{min-height:calc(100svh - var(--space-header))}
 @media(prefers-reduced-motion:reduce){
   .work-card__face img,.work-card__detail,.space-hero a span{transition:none}
   .space-stage{position:absolute;inset:calc(-1*var(--space-header)) 0 auto;margin:0;transition:none}

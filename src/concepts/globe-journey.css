@@ -1,14 +1,26 @@
 .globe-journey{--globe-header:108px;position:relative;isolation:isolate}
 .estate-header{position:relative;z-index:2}
 .globe-stage{position:sticky;top:0;z-index:0;height:100vh;height:100lvh;margin-top:calc(-1*var(--globe-header));margin-bottom:calc(var(--globe-header) - 100vh);margin-bottom:calc(var(--globe-header) - 100lvh);overflow:hidden;pointer-events:none}
-/* Placed like the globe's first frame. --unit is twice the scene's own unit, and 1.5 matches build-globe-poster.mjs. */
-.globe-stage__poster{--unit:min(100vh,72vw);position:absolute;top:90%;left:83%;width:calc(1.5*var(--unit));max-width:none;height:calc(1.5*var(--unit));transform:translate(-50%,-50%);transition:opacity 280ms ease}
-@supports(height:100lvh){.globe-stage__poster{--unit:min(100lvh,72vw)}}
-.globe-stage[data-ready=true] .globe-stage__poster{opacity:0}
-/* The drawing and the canvas trade places in one fade, so the outline never doubles or blinks. */
-.globe-stage canvas{position:absolute;inset:0;opacity:0;transition:opacity 280ms ease}
-.globe-stage[data-ready=true] canvas{opacity:1}
-.globe-stage canvas{display:block;width:100%;height:100%}
+/* The static portrait and the WebGL camera share this disc as their registration point. */
+.globe-journey {
+  --hero-disc: min(69vw, 124svh);
+  --earth-opacity: .40;
+}
+/* Fade the globe layer as a whole so its still and moving frames composite identically. */
+.globe-stage {
+  opacity: clamp(var(--earth-opacity), calc(var(--earth-opacity) + (1 - var(--earth-opacity)) * var(--stage-progress, 0) * var(--earth-fade-speed, 1)), 1);
+}
+.globe-stage__frame {
+  position: absolute;
+  z-index: 1;
+  top: 92%; left: 84.5%;
+  width: var(--hero-disc); height: var(--hero-disc);
+  transform: translate(-50%, -50%);
+}
+.globe-stage__poster { display: block; width: 100%; height: 100%; transition: opacity 180ms ease; }
+.globe-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
+.globe-stage[data-ready=true] .globe-stage__poster { opacity: 0; }
+.globe-stage[data-ready=true] canvas { opacity: 1; }
 .globe-journey__copy{position:relative;z-index:1}
 
 .globe-scene{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:46%;min-height:100svh;padding:72px 0 72px var(--estate-gutter)}
@@ -20,8 +32,8 @@
 .globe-scene--firm dl>div:last-child{border-bottom:1px solid rgba(17,17,15,.26)}
 .globe-scene--firm dt{font-size:clamp(17px,1.3vw,22px);font-weight:500;line-height:1.2;letter-spacing:-.022em}
 .globe-scene--firm dd{margin:0;color:#3d3d37;font-size:clamp(15px,1.05vw,18px);line-height:1.36}
-/* A short clear stretch lets the planet open and close between the two passages. */
-.globe-scene[data-scene=work]{min-height:88svh;margin-top:50svh}
+/* The invitation arrives alongside the cutaway, within the same scroll. */
+.globe-scene[data-scene=work]{min-height:64svh;padding-block:clamp(40px,6svh,72px)}
 main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background:#eeece5}
 .globe-journey :is(h2,h3){margin:0;font-weight:500;letter-spacing:-.045em;line-height:1;text-wrap:balance}
 .globe-scene h2{max-width:13ch;font-size:clamp(40px,min(4.7vw,9svh),84px)}
@@ -43,28 +55,34 @@ main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background
 @media(max-width:480px){.globe-journey{--globe-header:84px}}
 /* Keep this query identical to COMPACT in globeScene.ts. The globe sits under the hero and scrolls with the page. */
 @media(max-width:700px),(max-aspect-ratio:17/20){
-  /* --words: where the opening words end, from opening-mandate.css (two title lines, three of the lede). --size: the globe's width, as large as fits whole between the words and the foot of the screen. */
-  .globe-journey{--words:calc(var(--globe-header) + 84px + 1.88*clamp(42px,13.2vw,84px) + 3.54*clamp(19px,5.4vw,26px));--size:clamp(220px,100svh - var(--words) - 30px,min(92vw,560px));--stage:max(122svh,var(--words) + var(--size) + 60px)}
-  .globe-stage{position:absolute;inset:calc(-1*var(--globe-header)) 0 auto;height:var(--stage);margin:0}
-  .globe-journey .opening-mandate{min-height:calc(var(--stage) - var(--globe-header))}
+  .globe-journey {
+    --hero-disc: min(88vw, max(240px, 46svh), 560px);
+    --earth-opacity: .66;
+    --earth-fade-speed: 2.5;
+    --stage: max(100svh, var(--globe-header) + var(--hero-copy-end, 280px) + var(--hero-disc) + 60px);
+  }
+  .globe-stage { position:absolute; inset:calc(-1*var(--globe-header)) 0 auto; height:var(--stage); margin:0; }
+  .globe-stage__frame {
+    top: calc(100% - var(--hero-disc) / 2 - 28px);
+    left: calc(100% - var(--hero-disc) / 2 - var(--estate-gutter));
+  }
+  .globe-journey .opening-mandate { min-height: calc(var(--stage) - var(--globe-header)); }
   .globe-scene,.globe-scene[data-scene=work]{width:100%;min-height:0;margin-top:0;padding:72px var(--estate-gutter)}
   .globe-scene h2{font-size:clamp(36px,min(10vw,6.4svh),68px)}
   .globe-scene p{margin-top:18px;font-size:clamp(17px,4.7vw,25px)}
   .globe-stage[data-part=end]{inset:auto 0 0;height:122svh}
-  /* The globe is .92 of --unit wide (SMALL.s in globeScene.ts, which reads this box to place the 3D globe). */
-  .globe-stage__poster{--unit:calc(var(--size)/.92);top:max(var(--words) + 20px + var(--size)/2,(var(--words) + 100svh)/2);left:50%}
-  .globe-stage[data-part=end] .globe-stage__poster{--unit:min(100vw,61svh);top:72%}
+  .globe-stage[data-part=end] .globe-stage__frame { top:72%; left:50%; }
   .globe-contact{justify-content:flex-start;min-height:100svh;padding-block:72px 62svh}
 }
 @media(max-width:480px){.globe-scene--firm dl>div{grid-template-columns:1fr}}
-/* Without the globe, the copy reads as an ordinary page. */
-.globe-journey[data-globe=off] .opening-mandate{min-height:70svh}
-.globe-journey[data-globe=off] .globe-scene{width:100%;min-height:0;margin-top:0}
-/* On small screens the drawn globe stays whole under the opening words. */
-@media(max-width:700px),(max-aspect-ratio:17/20){.globe-journey[data-globe=off] .opening-mandate{min-height:calc(var(--words) + var(--size) + 40px - var(--globe-header))}}
+/* In the static version the portrait belongs to the hero and scrolls away with it. */
+.globe-journey[data-globe=off] .globe-stage { position:absolute; inset:calc(-1*var(--globe-header)) 0 auto; margin:0; }
+.globe-journey[data-globe=off] .globe-scene{width:min(100%,76rem);min-height:0;margin-top:0;padding-block:clamp(56px,8vw,120px)}
 @media(prefers-reduced-motion:reduce){
   .globe-stage{position:absolute;inset:calc(-1*var(--globe-header)) 0 auto;margin:0}
   .globe-stage__poster,.globe-stage canvas{transition:none}
   .globe-scene,.globe-scene[data-scene=work]{width:100%;min-height:0;margin-top:0}
   .globe-contact{min-height:70svh;padding-block:90px}
 }
+.globe-scene--firm dt { color: #193641; }
+.globe-contact a { color: #284450; }

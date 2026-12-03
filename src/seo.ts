@@ -1,5 +1,5 @@
 import {
-  APPLICATIONS, APPLICATION_RECORDS, CAREERS_PEOPLE, HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT, HOME_LEDE, INSIGHTS, PARTNER,
+  APPLICATIONS, APPLICATION_RECORDS, CAREERS_PEOPLE, HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT, HOME_LEDE, INSIGHTS, PARTNER, SECURITY_CAPABILITY,
 } from './content';
 import { ISSUES } from './pages/insights';
 
@@ -133,7 +133,7 @@ export function getRouteMeta(route: string): RouteMeta {
 
   if (path === '/engagements') {
     const description =
-      'The impact of Shiftora’s tailored AI systems across travel, hospitality, manufacturing, legal, logistics, insurance, education and consumer goods.';
+      'Explore Shiftora’s tailored AI work across eight industries and its security engineering services for the transition to post-quantum cryptography.';
     return {
       title: 'The Impact of Our Tailored AI Systems — Shiftora Engagements',
       description,
@@ -152,12 +152,25 @@ export function getRouteMeta(route: string): RouteMeta {
           about: { '@id': `${SITE.origin}/#organization` },
           mainEntity: {
             '@type': 'ItemList',
-            itemListElement: APPLICATION_RECORDS.map(({ title: name, body, industry }, index) => ({
-              '@type': 'ListItem',
-              position: index + 1,
-              name,
-              description: `${industry}. ${body}`,
-            })),
+            itemListElement: [
+              ...APPLICATION_RECORDS.map(({ title: name, body, industry }, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                name,
+                description: `${industry}. ${body}`,
+              })),
+              {
+                '@type': 'ListItem',
+                position: APPLICATION_RECORDS.length + 1,
+                name: SECURITY_CAPABILITY.title,
+                item: {
+                  '@type': 'Service',
+                  name: SECURITY_CAPABILITY.title,
+                  serviceType: SECURITY_CAPABILITY.label,
+                  description: SECURITY_CAPABILITY.body,
+                },
+              },
+            ],
           },
         },
         crumbs(['Shiftora', '/'], ['Engagements', '/engagements']),
@@ -310,7 +323,7 @@ export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod
  */
 const PAGES = [
   ['Home', '/', HOME_LEDE],
-  ['Engagements', '/engagements', `${APPLICATIONS.title.join(' ')}, shown by industry. Clients are not named.`],
+  ['Engagements', '/engagements', `${APPLICATIONS.title.join(' ')}, shown by industry, plus post-quantum migration services.`],
   ['Insights', '/insights', `${INSIGHTS.body} ${INSIGHTS.note}`],
   ['Careers', '/careers', CAREERS_PEOPLE.lead],
 ] as const;
@@ -346,6 +359,10 @@ export function llmsIndex(): string {
     '## Industries Shiftora has built for',
     '',
     APPLICATION_RECORDS.map(({ industry, title }) => `- **${industry}:** ${title}`).join('\n'),
+    '',
+    `## ${SECURITY_CAPABILITY.label}`,
+    '',
+    SECURITY_CAPABILITY.title,
     '',
     '## Pages',
     '',
@@ -397,6 +414,12 @@ export function llmsFull(): string {
     `${APPLICATIONS.title.join(' ')}. ${APPLICATIONS.body} Clients are not named.`,
     '',
     ...APPLICATION_RECORDS.flatMap(({ industry, title, body }) => [`### ${industry}: ${title}`, '', body, '']),
+    `### ${SECURITY_CAPABILITY.title}`,
+    '',
+    SECURITY_CAPABILITY.body,
+    '',
+    `${SECURITY_CAPABILITY.statement.summary} [${SECURITY_CAPABILITY.statement.label}](${SECURITY_CAPABILITY.statement.href}).`,
+    '',
     `## Insights (${SITE.origin}/insights)`,
     '',
     `${INSIGHTS.title.join(' ')}. ${INSIGHTS.body} ${INSIGHTS.note}`,

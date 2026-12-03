@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { SiteNav } from '../components/SiteNav';
 import { DirectionalArrow } from '../components/DirectionalArrow';
-import { APPLICATION_RECORDS, APPLICATIONS, HOME_CONTACT } from '../content';
-import { useStage } from './useStage';
+import { APPLICATION_RECORDS, APPLICATIONS, HOME_CONTACT, SECURITY_CAPABILITY } from '../content';
+import { useReducedMotion, useStage } from './useStage';
 import './estate.css';
 import './work-overview.css';
 
@@ -12,7 +12,8 @@ export default function WorkOverview() {
   const journey = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(-1);
-  useStage(journey, stage, loadGalaxy);
+  const still = useReducedMotion();
+  useStage(journey, stage, still ? null : loadGalaxy);
 
   return (
     <div className="estate-page work-page">
@@ -23,7 +24,7 @@ export default function WorkOverview() {
       </header>
       <main id="main-content" tabIndex={-1}>
         <div ref={journey} className="space-journey">
-          <div ref={stage} className="space-stage" aria-hidden="true" />
+          <div ref={stage} className="space-stage space-stage--galaxy" aria-hidden="true" />
           <div className="space-copy">
             <section className="space-hero" data-scene="earth" aria-labelledby="work-title">
               <div className="space-hero__frame">
@@ -58,6 +59,22 @@ export default function WorkOverview() {
                     </div>
                   </li>
                 ))}
+                <li className="work-capability">
+                  <img src="/photos/topic-chips.webp" alt="" width="1200" height="800" loading="lazy" decoding="async" />
+                  <div className="work-capability__heading">
+                    <p>{SECURITY_CAPABILITY.label}<span className="work-capability__new">New</span></p>
+                    <h3>{SECURITY_CAPABILITY.title}</h3>
+                  </div>
+                  <div className="work-capability__copy">
+                    <p className="work-capability__body">{SECURITY_CAPABILITY.body}</p>
+                    <p className="work-capability__reference">
+                      {SECURITY_CAPABILITY.statement.summary}{' '}
+                      <a href={SECURITY_CAPABILITY.statement.href} target="_blank" rel="noopener noreferrer">
+                        {SECURITY_CAPABILITY.statement.label}<DirectionalArrow />
+                      </a>
+                    </p>
+                  </div>
+                </li>
               </ul>
             </section>
           </div>

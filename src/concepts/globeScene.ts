@@ -1,10 +1,10 @@
 import {
-  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group,
-  LinearFilter, LinearMipmapLinearFilter, LineSegments, Mesh, NoColorSpace, PerspectiveCamera, PlaneGeometry,
-  Points, RepeatWrapping, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer,
-  type IUniform, type Side, type Texture,
+  BackSide, BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group,
+  LinearFilter, LinearMipmapLinearFilter, LineSegments, Mesh, NoColorSpace, OrthographicCamera, PlaneGeometry,
+  RepeatWrapping, RingGeometry, Scene, ShaderMaterial, SphereGeometry, Vector3, WebGLRenderer,
+  type IUniform, type Side,
 } from 'three';
-import { bakeEarth, type EarthTextures } from './earthBake';
+import { loadEarthImagery } from './earthImagery';
 import coastlines from './globeLand.json';
 import { SHADER_BASE, SHADER_END } from './sceneShaders';
 import { createFollower, createPacer, prepare, warmUp } from './stageLoop';
@@ -24,28 +24,26 @@ const TAU = Math.PI * 2;
 /* Land is a thin skin on the water, and air a thin layer over both. scripts/build-globe-poster.mjs draws coasts at land + .002. */
 const R = { core: .5, rock: .72, water: .993, landBase: .995, land: 1.005, air: 1.066 };
 
-/* x and y: centre, in half-viewports. s: radius. water/land/air: how far each shell has opened. */
-/* solid: 0 is the drawn outline, 1 is the finished planet. */
-const BASE = { x: 0, y: 0, s: 1, lines: .3, grat: 0, solid: 1, water: 0, land: 0, air: 0, glow: 0, wind: .12, rim: .4, look: .16 };
+/* x and y are the centre in half-viewports. s is the radius. */
+/* Dusk moves the sun from the opening portrait to the night crescent. */
+const BASE = { x: 0, y: 0, s: 1, grat: 0, dusk: 1, rim: .4, look: .16 };
 type State = typeof BASE;
 const state = (values: Partial<State>): State => ({ ...BASE, ...values });
 
 const WIDE: State[] = [
-  /* hero    */ state({ x: .66, y: -.8, s: 1.16, lines: .42, grat: .2, solid: 0, wind: 0, rim: 0, look: .3 }),
+  /* hero    */ state({ x: .46, y: -.08, s: .72, grat: .04, dusk: 0, rim: 0, look: .3 }),
   /* about   */ state({ x: .46, s: .72 }),
   /* firm    */ state({ x: .48, s: .7, look: .42 }),
   /* work    */ state({ x: .46, s: .72 }),
-  /* partner */ state({ x: -.5, y: -.75, s: 1.15, lines: .2, grat: .1, solid: 0, wind: 0, rim: 0 }),
-  /* contact */ state({ x: .6, y: -.5, s: .96, lines: .42, grat: .2, solid: 0, wind: 0, rim: 0 }),
+  /* partner */ state({ x: -.5, y: -.75, s: 1.15, grat: .1, dusk: 0, rim: 0 }),
+  /* contact */ state({ x: .6, y: -.5, s: .96, grat: .2, dusk: 0, rim: 0 }),
 ];
 /*
  * On small screens the canvas scrolls with the page. The globe sits where globe-journey.css puts the poster:
- * whole, under the opening words. x and y are unused there. SMALL_DROP is how far it slides down the canvas
- * (in half-canvases) as the page first scrolls, so it is still on screen when it opens.
+ * whole, under the opening words. The cutaway keeps enough room below the centre for the lower shell.
  */
-const SMALL = state({ s: .92, lines: .42, grat: .2, wind: 0, rim: 0 });
-const SMALL_DROP = .3;
-const OPEN = { water: .62, land: 1.1, air: 1.58, glow: 1, wind: .75, rim: .8 };
+const SMALL = state({ s: .92, grat: .04, rim: 0, look: .3 });
+
 /* While open, the planet moves toward the middle of the screen, where there are no words beside it. */
 const OPEN_X = .34;
 
@@ -64,6 +62,7 @@ export const direction = (lon: number, lat: number, radius = 1) => new Vector3(
 ).multiplyScalar(radius);
 
 const smooth = (value: number) => value * value * (3 - 2 * value);
+const phase = (value: number, start: number, end: number) => smooth(Math.max(0, Math.min(1, (value - start) / (end - start))));
 const KEYS = Object.keys(BASE) as (keyof State)[];
 /*
  * How fast each value is changing as it passes each section. A value that reverses, or holds, rests there.
@@ -87,12 +86,11 @@ function between(position: number): State {
     now[key] = (2 * t3 - 3 * t2 + 1) * WIDE[index][key] + (t3 - 2 * t2 + t) * PACE[index][key]
       + (3 * t2 - 2 * t3) * WIDE[index + 1][key] + (t3 - t2) * PACE[index + 1][key];
   }
-  /* Leaving the work passage, the planet thins to an outline before it crosses the words that follow. */
+  /* Bring daylight back as the globe leaves the work passage. */
   if (index === 3) {
     const kept = 1 - smooth(Math.min(1, t / .45));
-    now.solid = kept;
+    now.dusk = kept;
     now.rim = WIDE[3].rim * kept;
-    now.wind = WIDE[3].wind * kept;
   }
   return now;
 }
@@ -286,19 +284,12 @@ export const VERTEX = /* glsl */`
     gl_Position = projectionMatrix * view;
   }`;
 
-export const COMMON = SHADER_BASE + /* glsl */`
+const COMMON = SHADER_BASE + /* glsl */`
   uniform sampler2D uMask;
-  uniform float uLod, uSolid;
+  uniform float uLod, uDusk, uAirLift;
+  uniform vec3 uSun;
   vec2 mapUv(vec3 d) { return vec2(atan(d.x, d.z) / 6.2831853 + .5, asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5); }
   float landAt(vec3 d) { return textureLod(uMask, mapUv(d), uLod).r; }
-  float inland(vec3 d) { vec2 p = mapUv(d); return (textureLod(uMask, p, 3.).r + textureLod(uMask, p, 4.).r + textureLod(uMask, p, 5.).r) / 3.; }
-  /* The surface forms over the drawn lines, from the south upward. */
-  float form() {
-    float k = (vDir.y * .5 + .5) * .6 + fbm(vDir * 6.) * .4;
-    float edge = uSolid * 1.12 - .04;
-    if (k > edge) discard;
-    return smoothstep(edge - .045, edge, k) * step(uSolid, .995);
-  }
   /* Dark surfaces with a thin blue edge, so the city lights carry the planet. */
   vec3 night(vec3 base, vec3 n, float shine) {
     vec3 v = normalize(-vView), l = normalize(vec3(-.6, .78, .62));
@@ -309,140 +300,149 @@ export const COMMON = SHADER_BASE + /* glsl */`
 `;
 const END = SHADER_END;
 
-/* The baked Earth, shared by every surface that shows it. Cloud drifts slowly and is lit like the ground under it. */
+/* Red stores cloud cover, green stores observed city lights and blue stores elevation.
+ * The closed planet and its separated shells share this lighting function. */
 const MAPS = /* glsl */`
   varying vec3 vEast, vNorth;
-  uniform sampler2D uSurface, uRelief;
-  uniform float uDetail, uMapLod;
-  float cloudAt(vec2 uv) { return textureLod(uRelief, uv + vec2(uTime * .0009, 0.), uMapLod).b * uDetail; }
-  vec3 veil(vec3 c, vec2 uv, vec3 n) {
-    float light = clamp((dot(n, normalize(vec3(-.6, .78, .62))) + .3) / 1.3, 0., 1.);
-    return mix(c, vec3(.085, .105, .13) + vec3(.36, .4, .44) * light * light, cloudAt(uv) * .55);
+  uniform sampler2D uSurface, uAtlas;
+  vec3 orbitalColor(vec2 uv, float land) {
+    vec3 n = normalize(vNormal2);
+    vec3 east = normalize(vEast), north = normalize(vNorth);
+    vec3 albedo = texture2D(uSurface, uv).rgb;
+    vec3 atlas = texture2D(uAtlas, uv).rgb;
+    float detail = smoothstep(0., .56, uDusk);
+    float cosLat = max(.23, length(normalize(vDir).xz));
+    vec2 tangentUv = vec2(1. / (6.2831853 * cosLat), .31831);
+    vec2 parallax = vec2(east.z, north.z) * tangentUv / max(.24, n.z);
+    vec2 weatherUv = uv + vec2(uTime * .00024, 0.) + parallax * (.0035 * detail);
+    float solar = dot(n, uSun);
+    vec2 offset = vec2(dot(east, uSun), dot(north, uSun)) * tangentUv * .0045 / max(.23, solar);
+    float clouds = smoothstep(.08, .88, texture2D(uAtlas, weatherUv).r);
+    float shadow = smoothstep(.10, .9, texture2D(uAtlas, weatherUv + mix(vec2(-.0022,.0028),offset,detail)).r);
+    clouds *= 1. - uAirLift;
+    shadow *= 1. - uAirLift;
+    float luma = dot(albedo, vec3(.2126,.7152,.0722));
+    vec3 ground = (mix(vec3(luma),albedo,.78)*vec3(.92,.99,1.02)+vec3(.026,.044,.054))*(1.-.23*shadow);
+    vec3 surface = mix(ground,vec3(.93,.95,.94),clouds*.9);
+    float daylight = smoothstep(-.40,.92,solar);
+    vec3 color = surface * mix(vec3(.28,.34,.42),vec3(1.08,1.06,1.02),daylight);
+    color += vec3(.91,.63,.32)*atlas.g*(1.-daylight)*(1.-clouds*.7)*.48;
+    float limb = pow(1. - max(n.z,0.),3.3);
+    color = mix(color,vec3(.57,.74,.80),limb*(.24+daylight*.5));
+
+    // At low sun angles the relief and the cloud shadow become especially visible.
+    vec3 relief = bump(n, atlas.b, .0045 * land);
+    float direct = max(0., dot(relief, uSun));
+    float daySide = smoothstep(-.16,.19,solar);
+    float twilight = 1. - smoothstep(.015,.25,abs(solar+.012));
+    vec3 litGround = surface * (.53+.57*sqrt(direct)) * mix(vec3(1.,.77,.60),vec3(1.04,1.04,1.02),smoothstep(0.,.36,solar));
+    vec3 halfLight = normalize(uSun + vec3(0.,0.,1.));
+    float glint = pow(max(0.,dot(n,halfLight)),48.) * smoothstep(-.02,.18,solar);
+    litGround += vec3(.57,.53,.41) * glint * (1.-land) * (1.-clouds);
+
+    vec3 nightSide = mix(vec3(.027,.052,.084),vec3(.16,.185,.196),luma) + albedo*.075;
+    nightSide = mix(nightSide,vec3(.115,.147,.18),clouds*.64);
+    float spill = textureLod(uAtlas,uv,3.2).g;
+    float lamps = smoothstep(.028,.8,atlas.g);
+    float dark = 1.-smoothstep(-.27,.055,solar);
+    vec3 cityLight = mix(vec3(1.,.55,.22),vec3(1.,.89,.63),lamps)*lamps + vec3(.42,.24,.095)*spill;
+    vec3 orbital = mix(nightSide,litGround,daySide) + cityLight*dark*(1.-.76*clouds);
+    orbital += twilight*(vec3(.032,.043,.071)+vec3(.14,.062,.019)*clouds);
+    orbital = mix(orbital,mix(vec3(.20,.40,.57),vec3(.66,.82,.86),daySide),limb*(.34+.37*daySide));
+    return mix(color,orbital,detail);
   }
 `;
-
 const FRAGMENTS = {
-  /*
-   * Before the planet turns solid it is printed on the page like a sun-faded photograph taken from orbit, by day:
-   * real terrain in its own muted colours, deeper sea, bright weather with its own shadows, and a haze of air at the
-   * edge, rounded by one light.
-   * Only ink is laid down, and never much of it, so words stay readable over it.
-   */
-  sketch: MAPS + /* glsl */`
-  uniform float uSketch, uRich;
-  void main() {
-    vec3 round = normalize(vNormal2), v = normalize(-vView), l = normalize(vec3(-.6, .78, .62));
-    vec2 uv = mapUv(vDir);
-    vec4 ground = textureLod(uSurface, uv, uMapLod), shape = textureLod(uRelief, uv, uMapLod);
-    float shore = landAt(vDir);
-    float land = clamp((shore - .5) / max(fwidth(shore), .001) + .5, 0., 1.);
-    vec3 day = ground.rgb * ground.rgb;
-    float tone = dot(day, vec3(.3, .55, .15)), grain = fbm(vDir * 150.), cloud = cloudAt(uv), deep = inland(vDir);
-    float level = sqrt(max(1e-4, 1. - vDir.y * vDir.y));
-    vec2 sunward = vec2(dot(l, normalize(vEast)) / (level * 6.2831853), dot(l, normalize(vNorth)) / 3.14159265) * .0045;
-    float cloudSun = cloudAt(uv + sunward);
-    vec2 slope = (shape.rg - .5) / .028 * smoothstep(.3, .8, deep);
-    vec3 n = normalize(round - (normalize(vEast) * slope.x + normalize(vNorth) * slope.y) * .06);
-    /* Slopes facing away from the light take ink. Forest prints darker than desert, and ice is left as paper. */
-    float relief = clamp((dot(round, l) - dot(n, l)) * 1.5, -.1, .55);
-    float ink = land * (.13 + .3 * (1. - smoothstep(.015, .3, tone)) * (1. - smoothstep(.4, .7, tone)) + relief * .62);
-    /* Sea prints a shade deeper than land, paler over the shelves and under ice, with the sun's gleam on it. */
-    float sea = .4 + .1 * (1. - smoothstep(0., .5, deep)) + .06 * smoothstep(.3, .7, fbm(vDir * 2.6 + 50.));
-    float gleam = pow(max(dot(round, normalize(l + v)), 0.), 14.);
-    ink += (1. - land) * sea * (1. - smoothstep(.2, .5, tone)) * (1. - gleam * .5);
-    ink *= .86 + grain * .28;
-    /* Weather is the page showing through: bright toward the light, shaded on the far side, with a soft shadow below. */
-    ink *= 1. - .3 * cloudSun * (1. - cloud);
-    ink = ink * (1. - cloud * .95) + cloud * clamp(cloud - cloudSun + .06, 0., 1.) * .32 + cloudSun * (1. - cloud) * .05;
-    /* One light rounds the globe, and air pales its edge. */
-    float lit = dot(round, l) * .5 + .5, edge = 1. - max(dot(round, v), 0.);
-    ink = ink * (.72 + .5 * (1. - lit)) + (1. - lit) * (1. - lit) * .36;
-    ink *= 1. - .55 * pow(edge, 3.5);
-    ink += (hash(vec3(gl_FragCoord.xy, 7.)) - .5) * .03;
-    /* The ink takes the ground's own colour, held back toward grey so the page stays quiet. */
-    /* uRich: on small screens no words lie over the globe, so it prints fuller and keeps more of its colour. */
-    vec3 hue = mix(day / max(tone, .004) * .05, vec3(.05), .25 - .13 * uRich);
-    gl_FragColor = vec4(hue, clamp(ink * (1. + .24 * uRich), 0., .7 + .16 * uRich) * uSketch * uDetail);
-    ${END}`,
-  /* The same baked Earth as the Engagements page, seen by night: pale desert and ice, dark forest, real ranges. */
-  land: MAPS + /* glsl */`
-  void main() {
-    float shore = landAt(vDir);
-    float cover = clamp((shore - .5) / max(fwidth(shore), .001) + .5, 0., 1.);
+  planet: MAPS + /* glsl */`void main() {
+    vec3 d = normalize(vDir);
+    gl_FragColor = vec4(orbitalColor(mapUv(d),landAt(d)),1.);
+  }`,
+  land: MAPS + /* glsl */`void main() {
+    vec3 d = normalize(vDir);
+    float shore = landAt(d);
+    float cover = clamp((shore-.5)/max(fwidth(shore),.001)+.5,0.,1.);
     if (cover <= 0.) discard;
-    float edge = form();
-    vec2 uv = mapUv(vDir);
-    vec4 ground = textureLod(uSurface, uv, uMapLod), shape = textureLod(uRelief, uv, uMapLod);
-    vec3 day = ground.rgb * ground.rgb;
-    float tone = dot(day, vec3(.3, .55, .15)), grain = fbm(vDir * 90.);
-    vec3 base = mix(vec3(.026, .037, .048), vec3(.105, .12, .132), smoothstep(.015, .34, tone));
-    base = mix(base, vec3(.2, .225, .25), smoothstep(.45, .8, tone)) + (day - tone) * .1;
-    base = mix(vec3(.06, .075, .088), base * (.9 + grain * .2), uDetail);
-    vec2 slope = (shape.rg - .5) / .028 * uDetail;
-    vec3 n = normalize(normalize(vNormal2) - (normalize(vEast) * slope.x + normalize(vNorth) * slope.y) * .055);
-    finish(mix(veil(night(base, bump(n, grain, .004), 0.), uv, normalize(vNormal2)), vec3(.62, .22, .07), edge * .8));
-    gl_FragColor.a = cover;
-    ${END}`,
+    gl_FragColor = vec4(orbitalColor(mapUv(d),1.),cover);
+  }`,
   under: /* glsl */`void main() {
-    if (landAt(vDir) < .5) discard;
-    form();
-    finish(night(vec3(.07, .075, .08) * (.75 + fbm(vDir * 14.) * .6), flatNormal(), 0.));
+    if (landAt(normalize(vDir)) < .5) discard;
+    float equator = exp(-5. * abs(vDir.y));
+    finish(night(vec3(.054,.062,.069)*(.75+fbm(vDir*14.)*.6),flatNormal(),0.) + vec3(.27,.073,.017)*uGlow*equator);
     ${END}`,
   wall: /* glsl */`void main() {
-    form();
-    finish(night(vec3(.05, .062, .072), flatNormal(), 0.));
+    finish(night(vec3(.05,.062,.072),flatNormal(),0.) + vec3(.19,.055,.014)*uGlow*exp(-6.*abs(vDir.y)));
     ${END}`,
   water: MAPS + /* glsl */`void main() {
-    float edge = form();
-    vec2 uv = mapUv(vDir);
-    vec4 ground = textureLod(uSurface, uv, uMapLod);
-    float tone = dot(ground.rgb * ground.rgb, vec3(.3, .55, .15));
-    float swell = fbm(vDir * 22. + vec3(0., uTime * .05, uTime * .03));
-    /* Deep water, paler over the shelves beside the land, with slow currents between. */
-    vec3 base = mix(vec3(.005, .012, .024), vec3(.01, .024, .042), smoothstep(.3, .7, fbm(vDir * 2.6 + 50.)));
-    base = mix(base, vec3(.02, .052, .078), pow(smoothstep(0., .62, inland(vDir)), 1.5));
-    /* Pack ice around the poles. */
-    base = mix(base, vec3(.12, .145, .17), smoothstep(.22, .5, tone) * uDetail);
-    finish(mix(veil(night(base, bump(normalize(vNormal2), swell, .004), .06), uv, normalize(vNormal2)), vec3(.62, .22, .07), edge * .8));
-    ${END}`,
-  /* The cut face and inside of the shell: water on top, then layers of rock warmed by the core. */
+    vec3 d = normalize(vDir);
+    float land = landAt(d);
+    vec3 color = orbitalColor(mapUv(d),land);
+    gl_FragColor = vec4(mix(color,vec3(.062,.098,.13),land*uGlow),1.);
+  }`,
+
+
+  // The cut face has a cool outer lip and bands of rock warmed from below.
   rock: /* glsl */`void main() {
-    form();
-    float r = length(vPos), warp = fbm(vDir * 5.) * .05;
-    float depth = (r - ${R.rock}) / ${(R.water - R.rock).toFixed(3)};
-    /* Broad beds of rock with fine seams between them, darker toward the crust and lit from below by the core. */
-    float band = noise(vec3((r + warp) * 46., 1., 1.)) * .65 + noise(vec3((r + warp * 1.6) * 170., 2., 1.)) * .35;
-    float seam = smoothstep(.42, .5, abs(fract((r + warp) * 23.) - .5));
-    vec3 rock = mix(vec3(.17, .105, .075), vec3(.4, .285, .2), band) * (.78 + fbm(vDir * 30.) * .5) * (1. - seam * .22);
-    rock *= mix(1.12, .78, clamp(depth, 0., 1.));
-    vec3 c = mix(rock, vec3(.03, .075, .11), smoothstep(.86, .885, depth + warp * .5));
-    c = lit(c, flatNormal(), 0., 1.);
-    c += vec3(1., .3, .075) * uGlow * (.5 * pow(1. - clamp(depth, 0., 1.), 2.6) + .07);
-    finish(c);
+    float depth = clamp((length(vPos)-${R.rock}) / ${(R.water-R.rock).toFixed(3)},0.,1.);
+    float warp = (fbm(vDir*5.)-.5)*.065;
+    float grain = fbm(vPos*45.);
+    float lamina = .5+.5*sin((depth+warp)*98.+2.8*grain);
+    float mantle = 1.-smoothstep(.06,.90,depth);
+    vec3 ash = mix(vec3(.042,.038,.036),vec3(.235,.152,.100),.45*grain+.55*lamina);
+    vec3 stone = mix(ash,vec3(.031,.061,.080),smoothstep(.88,.955,depth));
+    float seam = exp(-abs(depth+warp-.22)*88.)+.55*exp(-abs(depth+warp-.58)*106.);
+    vec3 heat = vec3(.46,.109,.024)*(mantle*mantle*.55 + .55*seam)*uGlow;
+    finish(stone*(.70+.48*abs(flatNormal().y)) + heat);
+    ${END}`,
+  bowl: /* glsl */`void main() {
+    float deep = smoothstep(.0,.9,abs(normalize(vDir).y));
+    float rock = fbm(vDir*10.)*.70 + noise(vDir*48.)*.30;
+    float convection = smoothstep(.35,.70,rock);
+    vec3 darkIron = mix(vec3(.035,.022,.019),vec3(.16,.055,.025),rock);
+    vec3 heat = mix(vec3(.15,.035,.012),vec3(.74,.21,.032),convection);
+    finish(darkIron + heat*uGlow*(.28+.66*deep));
     ${END}`,
   core: /* glsl */`void main() {
-    /* Slow plates of cooling crust, with bright seams where the heat breaks through and finer cracks between. */
-    float flow = fbm(vDir * 3.4 + vec3(0., uTime * .05, uTime * .07));
-    float vein = pow(1. - abs(fbm(vDir * 6.5 + flow * 2.6 - uTime * .035) * 2. - 1.), 7.);
-    float crack = pow(1. - abs(fbm(vDir * 19. + flow * 4. + uTime * .02) * 2. - 1.), 10.);
-    float crust = fbm(vDir * 26. + flow * 2.);
-    vec3 n = bump(normalize(vNormal2), flow * .6 + crust * .12 - vein * .35, .045);
-    vec3 c = lit(mix(vec3(.2, .034, .012), vec3(.66, .17, .045), flow) * (.72 + crust * .6), n, .14, 26.);
-    c += mix(vec3(1., .42, .12), vec3(1., .82, .5), vein) * vein * (.4 + uGlow * .85);
-    c += vec3(1., .6, .24) * crack * (.12 + flow * .5) * (.5 + uGlow * .5);
-    c += vec3(1., .34, .09) * pow(1. - max(dot(normalize(vNormal2), normalize(-vView)), 0.), 2.4) * uGlow * .6;
-    gl_FragColor = vec4(c, 1.);
+    vec3 d = normalize(vDir);
+    // Drifting flow fields shear the incandescent seams into connected bands.
+    vec3 bend = vec3(noise(d*3.1 + uTime*.022), noise(d*3.6 - uTime*.017 + 13.), noise(d*3.2 + 27.)) - .5;
+    vec3 flow = d * 3.8 + bend * 1.35;
+    float field = fbm(flow), fine = noise(flow * 6.3);
+    float seamDistance = abs(field - .50);
+    float vein = 1. - smoothstep(.008,.041,seamDistance);
+    float heat = exp(-6.8*seamDistance);
+    float shell = smoothstep(.05,.19,seamDistance);
+    vec3 n = bump(normalize(vNormal2),field+.04*fine,.055);
+    vec3 iron = mix(vec3(.058,.011,.007),vec3(.31,.051,.012),fine);
+    vec3 c = iron*(.60+.67*max(0.,dot(n,normalize(vec3(-.6,.7,.4)))));
+    c += vec3(.72,.10,.018)*heat*(.88-.48*shell);
+    c += mix(vec3(1.,.31,.043),vec3(1.,.76,.31),vein)*vein*(.62+.46*uGlow);
+    c += vec3(.54,.14,.023)*pow(1.-max(0.,n.z),2.6)*uGlow;
+    gl_FragColor = vec4(c,1.);
     ${END}`,
   halo: /* glsl */`void main() {
     float d = length(vUv2 * 2. - 1.);
     float a = (pow(max(0., 1. - d), 2.6) * .7 + exp(-d * d * 9.) * .16) * uGlow * (.95 + .05 * sin(uTime * .9));
     gl_FragColor = vec4(1., .36, .11, a);
     ${END}`,
-  rim: /* glsl */`uniform float uAlpha; void main() {
+  rim: /* glsl */`uniform float uAlpha; uniform sampler2D uAtlas; void main() {
     /* Air gathers toward the planet's edge and thins to nothing at its own, so it reads as haze and not as glass. */
-    float facing = abs(dot(normalize(vNormal2), normalize(-vView)));
-    gl_FragColor = vec4(.2, .39, .5, (pow(1. - facing, 2.2) * smoothstep(0., .3, facing) * 1.05 + .014) * uAlpha);
-    ${END}`,
+    vec3 n = normalize(vNormal2);
+    float facing = clamp(n.z,0.,1.);
+    float air = pow(1.-facing,3.6)*smoothstep(.0,.18,facing);
+    float solar = dot(n,uSun);
+    float dawn = 1.-smoothstep(.02,.25,abs(solar));
+    float litSide = smoothstep(-.35,.45,solar);
+    vec3 tint = mix(vec3(.24,.45,.62),vec3(.59,.77,.86),litSide);
+    tint = mix(tint,vec3(.86,.59,.38),dawn*.35);
+    vec2 uv = mapUv(normalize(vDir))+vec2(uTime*.00024,0.);
+    float cloud = texture2D(uAtlas,uv).r;
+    float softness = smoothstep(.09,.80,cloud);
+    float silver = max(0.,cloud-texture2D(uAtlas,uv+vec2(-.0025,.002)).r);
+    vec3 weather = mix(vec3(.26,.41,.48),vec3(.76,.84,.84),litSide*.72+silver*.28);
+    float mist = softness*uAirLift*.84;
+    float edge = air*(.48+.38*litSide)*uAlpha;
+    gl_FragColor = vec4(mix(tint,weather,mist/max(.001,mist+edge)),min(.92,mist+edge));
+  }`,
 };
 
 const LINE_VERTEX = /* glsl */`
@@ -465,66 +465,48 @@ const LINE_FRAGMENT = /* glsl */`
     if (uWind > .5) {
       float head = fract(uTime * (.1 + vSeed * .09) + vSeed * 9.);
       float tail = fract(head - vT + 1.);
-      a *= (.16 + 1.1 * pow(1. - tail, 3.)) * smoothstep(0., .12, vT) * smoothstep(1., .82, vT);
+      a *= (.015 + .95 * pow(1. - tail, 7.)) * smoothstep(0., .12, vT) * (1. - smoothstep(.82, 1., vT));
     }
     gl_FragColor = vec4(uColor, a);
     #include <colorspace_fragment>
   }`;
 
-/* Lights come up as their city turns toward the visitor. */
-const LIGHT_VERTEX = /* glsl */`
-  attribute float aSize, aStrength;
-  uniform float uUnit, uSolid;
-  varying float vStrength;
-  void main() {
-    vec4 view = modelViewMatrix * vec4(position, 1.);
-    float facing = dot(normalize(normalMatrix * position), normalize(-view.xyz));
-    /* Wide glows wait until they face the visitor, so the planet's edge never cuts through one. */
-    float low = .08 + aSize * 1.3;
-    vStrength = aStrength * smoothstep(low, low + .34, facing) * smoothstep(.75, 1., uSolid);
-    gl_PointSize = max(1.6, aSize * uUnit);
-    gl_Position = projectionMatrix * view;
-  }`;
-const LIGHT_FRAGMENT = /* glsl */`
-  precision highp float;
-  varying float vStrength;
-  void main() {
-    float d = length(gl_PointCoord * 2. - 1.);
-    float a = pow(max(0., 1. - d), 1.7) * vStrength;
-    gl_FragColor = vec4(mix(vec3(1., .6, .24), vec3(1., .93, .78), a), a);
-  }`;
-
-export function createGlobe(holder: HTMLElement): StageScene {
+export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
+  const imagery = await loadEarthImagery();
   const compact = window.matchMedia(COMPACT);
   const light = Math.min(window.innerWidth, window.innerHeight) < 600;
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  } catch (error) {
+    imagery.dispose();
+    throw error;
+  }
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   holder.append(renderer.domElement);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(28, 1, .1, 60);
+  const camera = new OrthographicCamera(-1, 1, 1, -1, .1, 60);
   camera.position.z = 10;
   const root = new Group();
   const tilt = new Group();
   const spin = new Group();
   root.add(tilt);
   tilt.add(spin);
-  tilt.rotation.z = -23.4 * RAD;
+  tilt.rotation.z = -16 * RAD;
   scene.add(root);
 
   const maskWidth = Math.min(light ? 2048 : 4096, renderer.capabilities.maxTextureSize);
+  const daySun = new Vector3(-.58, .65, .49).normalize();
+  const nightSun = new Vector3(-.67, .30, -.68).normalize();
+  const sun = daySun.clone();
   const shared: Record<string, IUniform> = {
     uMask: { value: landMask(maskWidth) },
     uPaper: { value: new Color('#eeece5') },
-    uLod: { value: 0 }, uSolid: { value: 0 }, uScale: { value: 1 }, uTime: { value: 0 }, uGlow: { value: 0 },
+    uLod: { value: 0 }, uSun: { value: sun }, uAirLift: { value: 0 }, uDusk: { value: 0 }, uScale: { value: 1 }, uTime: { value: 0 }, uGlow: { value: 0 },
   };
-  /* The land's detail arrives a moment after the outline, and fades in if the planet is already solid. */
-  const maps = { uSurface: { value: null as Texture | null }, uRelief: { value: null as Texture | null }, uDetail: { value: 0 }, uMapLod: { value: 0 } };
-  const sketching = { value: 0 };
-  const rich = { value: 0 };
-  let baked: EarthTextures | null = null;
-  let gone = false;
+  const maps = { uSurface: { value: imagery.surface }, uAtlas: { value: imagery.atlas } };
   const surface = (fragment: string, uniforms: Record<string, IUniform> = {}, side: Side = FrontSide, transparent = false) => new ShaderMaterial({
     vertexShader: VERTEX, fragmentShader: COMMON + fragment, side, transparent, depthWrite: !transparent,
     uniforms: { ...shared, uFade: { value: 0 }, ...uniforms },
@@ -536,8 +518,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
   });
 
   const rimAlpha = { value: 0 };
-  const uUnit = { value: 1 };
-  /* The outline is complete from the first frame, matching the poster it replaces. */
+  /* Coast and wind paths are complete when their materials first become visible. */
   const draw = { value: 2 };
   const material = {
     land: surface(FRAGMENTS.land, maps),
@@ -545,18 +526,15 @@ export function createGlobe(holder: HTMLElement): StageScene {
     wall: surface(FRAGMENTS.wall, {}, DoubleSide),
     cut: surface(FRAGMENTS.under, {}, DoubleSide),
     water: surface(FRAGMENTS.water, maps),
-    sketch: surface(FRAGMENTS.sketch, { ...maps, uSketch: sketching, uRich: rich }, FrontSide, true),
+    planet: surface(FRAGMENTS.planet, maps),
     rock: surface(FRAGMENTS.rock, {}, DoubleSide),
+    bowl: surface(FRAGMENTS.bowl, {}, DoubleSide),
     core: surface(FRAGMENTS.core),
     halo: surface(FRAGMENTS.halo, {}, FrontSide, true),
-    rim: surface(FRAGMENTS.rim, { uAlpha: rimAlpha }, FrontSide, true),
+    rim: surface(FRAGMENTS.rim, { uAlpha: rimAlpha, uAtlas: maps.uAtlas }, FrontSide, true),
     coast: lines('#11110f', draw),
     grat: lines('#11110f', draw),
     wind: lines('#5d8294', { value: 2 }, 1),
-    lights: new ShaderMaterial({
-      vertexShader: LIGHT_VERTEX, fragmentShader: LIGHT_FRAGMENT, uniforms: { uUnit, uSolid: shared.uSolid },
-      transparent: true, depthWrite: false, blending: AdditiveBlending,
-    }),
   };
 
   /* Coasts are smoothed by the canvas's own antialiasing, so land never has a stepped edge. */
@@ -572,9 +550,10 @@ export function createGlobe(holder: HTMLElement): StageScene {
     const land = new Group();
     const air = new Group();
     const coast = coastGeometry(north);
+    const ocean = new Mesh(dome(R.water, north), material.water);
     water.add(
-      new Mesh(dome(R.water, north), material.water),
-      new Mesh(dome(R.rock, north, 64), material.rock),
+      ocean,
+      new Mesh(dome(R.rock, north, 64), material.bowl),
       new Mesh(ring(R.rock, R.water), material.rock),
     );
     land.add(
@@ -583,22 +562,19 @@ export function createGlobe(holder: HTMLElement): StageScene {
       new Mesh(ring(R.landBase, R.land), material.cut),
       new Mesh(coast.wall, material.wall),
       new LineSegments(coast.line, material.coast),
-      new Points(lightGeometry(north), material.lights),
     );
     const rim = new Mesh(dome(R.air, north, 96), material.rim);
     rim.renderOrder = 3;
-    const wind = new LineSegments(windGeometry(north, light ? 130 : 230), material.wind);
+    const wind = new LineSegments(windGeometry(north, light ? 56 : 96), material.wind);
     wind.renderOrder = 2;
     air.add(rim, wind);
     spin.add(water, land, air);
-    const surfaces = [...water.children, ...land.children].filter(child => child instanceof Mesh);
-    const inner = [water.children[1], water.children[2], land.children[2]];
-    return { sign: north ? 1 : -1, water, land, air, surfaces, inner };
+    return { sign: north ? 1 : -1, water, ocean, land, air, wind };
   });
 
-  const drawing = new Mesh(new SphereGeometry(R.land, detail, detail / 2), material.sketch);
-  drawing.renderOrder = -2;
-  spin.add(drawing);
+  // The single closed mesh and both separated shells share the same surface shader.
+  const planet = new Mesh(new SphereGeometry(R.land, detail, detail / 2), material.planet);
+  spin.add(planet);
   const core = new Mesh(new SphereGeometry(R.core, 96, 64), material.core);
   const graticule = new LineSegments(graticuleGeometry(), material.grat);
   spin.add(core, graticule);
@@ -615,13 +591,13 @@ export function createGlobe(holder: HTMLElement): StageScene {
   let frame = 0;
   let previous = 0;
   let time = 0;
-  let angle = .3;
+  let angle = -.62;
   let halfWidth = 1;
   let halfHeight = 1;
   let pixels = 1;
   const follow = createFollower();
   const pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
-  /* Small screens: the poster's box within the canvas, as centre and scene unit. Read again when the canvas moves. */
+  /* Register the camera against the actual poster bounds on both layouts. */
   const poster = holder.querySelector<HTMLElement>('.globe-stage__poster');
   const place = { x: 0, y: 0, unit: 1, end: false, stale: true };
   const measure = () => {
@@ -634,7 +610,7 @@ export function createGlobe(holder: HTMLElement): StageScene {
     }
     place.x = ((mark.left + mark.width / 2 - box.left) / box.width * 2 - 1) * halfWidth;
     place.y = (1 - (mark.top + mark.height / 2 - box.top) / box.height * 2) * halfHeight;
-    place.unit = mark.width / 3 / (box.height / 2) * halfHeight;
+    place.unit = mark.width / box.height * halfHeight / R.land;
   };
 
   const resize = () => {
@@ -642,10 +618,11 @@ export function createGlobe(holder: HTMLElement): StageScene {
     const height = Math.max(1, holder.clientHeight);
     renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio || 1, light ? 1.75 : 2) * pacer.quality));
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
+    camera.left = -width / height;
+    camera.right = width / height;
     camera.updateProjectionMatrix();
-    halfHeight = camera.position.z * Math.tan(camera.fov / 2 * RAD);
-    halfWidth = halfHeight * camera.aspect;
+    halfHeight = camera.top;
+    halfWidth = camera.right;
     pixels = height * renderer.getPixelRatio() / (halfHeight * 2);
     place.stale = true;
     /* Resizing clears the canvas, so redraw before the browser can show it empty. */
@@ -660,65 +637,80 @@ export function createGlobe(holder: HTMLElement): StageScene {
     const now = small ? { ...SMALL } : between(Math.max(0, current));
 
     /* One movement: the planet opens and closes between Firm and Work, or just below the hero when small. */
-    const travel = Math.min(1, Math.max(0, small ? (current - .2) / .48 : current - 2));
-    const open = smooth(Math.min(1, Math.sin(travel * Math.PI) * 1.35));
+    const travel = Math.min(1, Math.max(0, small ? (current - .2) / .48 : (current - 2.16) / .68));
+    const lift = 1 - Math.abs(2 * travel - 1);
+    const framing = phase(lift, 0, .76);
+    const airLift = phase(lift, .10, .70);
+    const landLift = phase(lift, .19, .83);
+    const waterLift = phase(lift, .32, .91);
+    const coreLight = phase(lift, .34, .83);
     if (small) {
-      /* Forms below the hero, then returns to an outline beside the closing words. */
-      now.solid = still ? 0 : smooth(Math.min(1, current / .2)) * (1 - smooth(Math.min(1, Math.max(0, (current - 4.15) / .7))));
-      now.rim = now.solid * .4;
-      now.grat *= 1 - now.solid;
+      /* Reach night before the cutaway, then return to daylight at the close. */
+      now.dusk = still ? 0 : smooth(Math.min(1, current / .2)) * (1 - smooth(Math.min(1, Math.max(0, (current - 4.15) / .7))));
+      now.rim = now.dusk * .4;
+      now.grat *= 1 - now.dusk;
     }
-    for (const key of Object.keys(OPEN) as (keyof typeof OPEN)[]) now[key] += (OPEN[key] - now[key]) * open;
-    now.s += ((small ? .38 : .345) - now.s) * open;
-    if (!small) now.x += (OPEN_X - now.x) * open;
+    const airOffset = 1.65 * airLift;
+    const landOffset = 1.15 * landLift;
+    const waterOffset = .78 * waterLift;
+    now.rim += (.86 - now.rim) * airLift;
+    now.s += ((small ? .40 : .35) - now.s) * framing;
+    if (!small) now.x += (OPEN_X - now.x) * framing;
 
     time += delta;
 
-    /* Turn steadily, lingering over the Atlantic where four of the five clusters face the visitor. */
+    /* Continue the orbit when the reader pauses on a section. */
     angle += delta * .022 * (1 + 2 * (1 - Math.cos(angle - .52)));
-    spin.rotation.y = angle;
+    spin.rotation.y = angle + .23 * now.dusk;
+    tilt.rotation.z = (-16 - 4 * framing) * RAD;
+    core.rotation.y = .15 * time + .18 * waterLift;
 
     pointer.easedX += (pointer.x - pointer.easedX) * (1 - Math.exp(-delta * 3));
     pointer.easedY += (pointer.y - pointer.easedY) * (1 - Math.exp(-delta * 3));
-    root.rotation.set(now.look + pointer.easedY * .06, pointer.easedX * .09, 0);
-    if (small && place.stale) measure();
+    root.rotation.set(now.look + .15 * framing + pointer.easedY * .06, pointer.easedX * .09, 0);
+    if (place.stale) measure();
     const unit = small ? place.unit : Math.min(halfHeight, halfWidth * .72);
-    const scale = now.s * unit;
-    if (small) root.position.set(place.x, place.y - (place.end ? 0 : SMALL_DROP * halfHeight * smooth(Math.min(1, travel * 2))), 0);
-    else root.position.set(now.x * halfWidth, now.y * halfHeight, 0);
+    const opening = small ? 0 : 1 - smooth(Math.min(1, Math.max(0, current)));
+    const scale = small ? place.unit * now.s / SMALL.s : now.s * unit * (1 - opening) + place.unit * opening;
+    if (small) {
+      const lowerReach = (R.land + (R.air - R.land) * airLift + airOffset) * scale;
+      const lowestCenter = -halfHeight + lowerReach + .06 * halfHeight * framing;
+      root.position.set(place.x, place.end ? place.y : Math.max(place.y, lowestCenter), 0);
+    } else root.position.set(now.x * halfWidth * (1 - opening) + place.x * opening, now.y * halfHeight * (1 - opening) + place.y * opening, 0);
     root.scale.setScalar(scale);
     halo.quaternion.copy(root.quaternion).invert();
 
+    const separated = landLift > 0;
+    planet.visible = !separated;
     for (const half of halves) {
-      half.water.position.y = now.water * half.sign;
-      half.land.position.y = now.land * half.sign;
-      half.air.position.y = now.air * half.sign;
-      half.air.visible = now.wind > .002 || now.rim > .002;
+      half.water.visible = separated;
+      half.land.visible = separated;
+      half.wind.visible = airLift > .003;
+      half.air.scale.setScalar(1 - .048 * (1 - airLift));
+      half.air.rotation.y = half.sign * airLift * .17;
+      half.land.rotation.y = half.sign * landLift * .085;
+      half.ocean.scale.setScalar(1 + (R.land / R.water - 1) * .97 * (1 - landLift));
+      half.water.position.y = waterOffset * half.sign;
+      half.land.position.y = landOffset * half.sign;
+      half.air.position.y = airOffset * half.sign;
+      half.air.visible = airLift > .002 || now.rim > .002;
     }
     shared.uTime.value = time;
-    shared.uGlow.value = now.glow;
+    shared.uGlow.value = coreLight;
     shared.uScale.value = scale;
     shared.uLod.value = Math.max(0, Math.log2(maskWidth / (TAU * scale * pixels)));
-    shared.uSolid.value = now.solid;
-    maps.uMapLod.value = Math.max(0, Math.log2(2048 / (TAU * scale * pixels)));
-    /* Detail arrives gently, a moment after the outline. */
-    if (baked) maps.uDetail.value = still ? 1 : Math.min(1, maps.uDetail.value + delta * 1.5);
-    hide.value = maps.uDetail.value;
-    sketching.value = (1 - now.solid) * Math.min(1, now.lines / .42);
-    rich.value = small ? 1 : 0;
-    drawing.visible = sketching.value * maps.uDetail.value > .002;
-    for (const { surfaces } of halves) for (const mesh of surfaces) mesh.visible = now.solid > .002;
-    /* The inside shows only once the planet opens, so it never shows through while the surface forms. */
-    for (const { inner } of halves) for (const mesh of inner) mesh.visible = now.water > .001;
-    uUnit.value = scale * pixels;
+    shared.uDusk.value = now.dusk;
+    shared.uAirLift.value = airLift;
+    sun.lerpVectors(daySun, nightSun, smooth(now.dusk) * (1 - .44 * landLift)).normalize();
+    hide.value = 1;
     rimAlpha.value = now.rim;
-    material.coast.uniforms.uColor.value.lerpColors(ink, pale, now.solid);
-    material.coast.uniforms.uAlpha.value = now.lines * (1 - .45 * maps.uDetail.value * (1 - now.solid));
-    material.grat.uniforms.uAlpha.value = now.grat * (1 - .7 * maps.uDetail.value);
+    material.coast.uniforms.uColor.value.lerpColors(ink, pale, now.dusk);
+    material.coast.uniforms.uAlpha.value = .16 * landLift;
+    material.grat.uniforms.uAlpha.value = now.grat * .38;
     graticule.visible = now.grat > .002;
-    material.wind.uniforms.uAlpha.value = now.wind;
-    core.visible = now.water > .001;
-    halo.visible = core.visible && now.glow > .002;
+    material.wind.uniforms.uAlpha.value = .45 * airLift;
+    core.visible = waterOffset > .001;
+    halo.visible = core.visible && coreLight > .002;
     renderer.render(scene, camera);
   }
 
@@ -745,21 +737,10 @@ export function createGlobe(holder: HTMLElement): StageScene {
   const pacer = createPacer(resize);
   const observer = new ResizeObserver(resize);
   observer.observe(holder);
+  if (poster) observer.observe(poster);
   resize();
   /* Prepare the solid planet in the background, so the first scroll stays smooth. */
-  void prepare(renderer, scene, camera)
-    .then(() => bakeEarth(renderer, { width: 2048, mask: shared.uMask.value, maskWidth, coast: 0 }))
-    .then(result => {
-      if (gone) return result.dispose();
-      baked = result;
-      maps.uSurface.value = result.surface;
-      maps.uRelief.value = result.relief;
-      warmUp(renderer, scene, camera);
-      render(0);
-    })
-    .catch(() => undefined);
-
-  return {
+  const stage: StageScene = {
     setProgress(progress) {
       target = progress;
       /* Past the opening the canvas moves to the end of the page (useStage sets data-part), so its poster does too. */
@@ -769,12 +750,11 @@ export function createGlobe(holder: HTMLElement): StageScene {
     setRunning(value) { running = value; update(); },
     setStill(value) { still = value; update(); },
     dispose() {
-      gone = true;
-      baked?.dispose();
+      imagery.dispose();
       cancelAnimationFrame(frame);
       observer.disconnect();
       scene.traverse(object => {
-        if (object instanceof Mesh || object instanceof LineSegments || object instanceof Points) object.geometry.dispose();
+        if (object instanceof Mesh || object instanceof LineSegments) object.geometry.dispose();
       });
       Object.values(material).forEach(kind => kind.dispose());
       shared.uMask.value.dispose();
@@ -782,4 +762,13 @@ export function createGlobe(holder: HTMLElement): StageScene {
       renderer.domElement.remove();
     },
   };
+  try {
+    await prepare(renderer, scene, camera);
+    warmUp(renderer, scene, camera);
+    render(0);
+    return stage;
+  } catch (error) {
+    stage.dispose();
+    throw error;
+  }
 }

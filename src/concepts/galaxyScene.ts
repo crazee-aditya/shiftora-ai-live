@@ -1,9 +1,10 @@
 import {
-  AdditiveBlending, BackSide, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh,
+  AdditiveBlending, BackSide, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh,
   PlaneGeometry, Points, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
-import { bakeEarth } from './earthBake';
-import { COMPACT, VERTEX, landMask, lightGeometry, randomizer } from './globeScene';
+import { loadEarthImagery } from './earthImagery';
+import orbitalAtlas from '../assets/earth/orbital-atlas.webp';
+import { COMPACT, VERTEX, randomizer } from './globeScene';
 import { SHADER_BASE, SHADER_END } from './sceneShaders';
 import { createLoop, prepare, warmUp } from './stageLoop';
 import type { StageScene } from './useStage';
@@ -11,7 +12,7 @@ import type { StageScene } from './useStage';
 /*
  * One continuous move outward: Earth, then the orbits around the sun, then the galaxy.
  * Earth stays at its place in a spiral arm throughout, and everything scales around it.
- * Coastlines are real. Colour, cloud, stars and the galaxy are generated, not photographed.
+ * Satellite maps drive the planet and its separate cloud deck. The star field and galaxy are procedural.
  */
 
 const TAU = Math.PI * 2;
@@ -24,79 +25,99 @@ const ramp = (from: number, to: number, value: number) => {
 const ARRIVE = .68;
 
 /* Sunlight at the start, from above and behind. It swings toward the drawn sun as the view widens. */
-const SUN_START = new Vector3(-.22, .84, -.44).normalize();
+const SUN_START = new Vector3(-.90, .44, -.08).normalize();
 const DITHER = '#include <colorspace_fragment>\n gl_FragColor.rgb += (hash(vec3(gl_FragCoord.xy, 3.)) - .5) / 255.;\n}';
 
-const EARTH_VERTEX = /* glsl */`
-  varying vec3 vDir, vPos, vView, vNormal2, vEast, vNorth; varying vec2 vUv2;
-  void main() {
-    vPos = position; vDir = normalize(position); vUv2 = uv;
-    vNormal2 = normalMatrix * normal;
-    vec3 east = normalize(vec3(vDir.z, 0., -vDir.x) + 1e-5);
-    vEast = normalMatrix * east; vNorth = normalMatrix * cross(vDir, east);
-    vec4 view = modelViewMatrix * vec4(position, 1.);
-    vView = view.xyz;
-    gl_Position = projectionMatrix * view;
-  }`;
-
-/* The surface is read from textures made once in earthBake.ts. Each frame adds only light, cloud and air. */
-const EARTH = SHADER_BASE + /* glsl */`
+/* Geographic derivatives keep the antimeridian and polar mip levels stable on the pullback. */
+const GEOGRAPHY = SHADER_BASE + /* glsl */`
   varying vec3 vEast, vNorth;
-  uniform sampler2D uSurface, uRelief;
+  uniform sampler2D uSurface, uAtlas;
   uniform vec3 uSun;
   uniform float uCloud, uNear;
+  void coordinates(out vec2 uv, out vec2 dx, out vec2 dy, out vec2 sunward) {
+    vec3 d = normalize(vDir);
+    float latitude = max(.012, length(d.xz));
+    vec2 scale = vec2(1. / (6.2831853 * latitude), .3183099);
+    uv = vec2(atan(d.x, d.z) / 6.2831853 + .5, asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5);
+    vec3 t = vec3(d.z, 0., -d.x) / latitude;
+    dx = vec2(dot(t, dFdx(d)), dFdx(d.y) / latitude) * scale;
+    dy = vec2(dot(t, dFdy(d)), dFdy(d.y) / latitude) * scale;
+    sunward = vec2(dot(normalize(vEast), uSun), dot(normalize(vNorth), uSun)) * scale;
+  }
+  // Three native grayscale maps share a strip so city lights and elevation never bleed into each other.
+  // From top to bottom on disk: NASA cloud cover, topography and Black Marble night lights.
+  float fieldAt(vec2 uv, float band, vec2 dx, vec2 dy) {
+    vec2 scale = vec2(1., 1. / 3.);
+    uv.y = band + clamp(uv.y, .001, .999);
+    return textureGrad(uAtlas, uv * scale, dx * scale, dy * scale).r;
+  }
+  float coverAt(vec2 uv, vec2 dx, vec2 dy) {
+    return fieldAt(uv + vec2(uCloud, 0.), 2., dx, dy);
+  }
+  vec3 sunlight(float elevation) {
+    return mix(vec3(1., .52, .27), vec3(1., .98, .94), smoothstep(-.035, .37, elevation));
+  }
+`;
+
+const EARTH = GEOGRAPHY + /* glsl */`
   void main() {
-    vec3 n = normalize(vNormal2), v = normalize(-vView), d = normalize(vDir);
-    vec3 east = normalize(vEast), north = normalize(vNorth);
-    float level = sqrt(max(1e-4, 1. - d.y * d.y));
-    vec2 uv = vec2(atan(d.x, d.z) / 6.2831853 + .5, asin(clamp(d.y, -1., 1.)) / 3.14159265 + .5);
-    /* The map's own slopes, worked out from the direction, so no seam shows where the map wraps. */
-    vec3 dx = dFdx(vDir), dy = dFdy(vDir);
-    float kx = 1. / (level * level * 6.2831853), ky = 1. / (level * 3.14159265);
-    vec2 gx = vec2((d.z * dx.x - d.x * dx.z) * kx, dx.y * ky), gy = vec2((d.z * dy.x - d.x * dy.z) * kx, dy.y * ky);
-    vec4 ground = textureGrad(uSurface, uv, gx, gy);
-    vec4 shape = textureGrad(uRelief, uv, gx, gy);
+    vec2 uv, dx, dy, sunward;
+    coordinates(uv, dx, dy, sunward);
+    vec3 photo = textureGrad(uSurface, uv, dx, dy).rgb;
+    float elevation = fieldAt(uv, 1., dx, dy);
+    float city = fieldAt(uv, 0., dx, dy);
+    vec3 n = normalize(vNormal2), eye = normalize(-vView);
+    float solar = dot(n, uSun), face = max(0., dot(n, eye));
+    float day = smoothstep(-.14, .17, solar);
+    float sea = (1. - smoothstep(.012, .07, elevation)) * smoothstep(.0, .065, photo.b - photo.r);
+    vec2 stepUv = vec2(1. / 2048., 1. / 1024.);
+    float eastSlope = fieldAt(uv + vec2(stepUv.x,0.), 1., dx, dy) - fieldAt(uv - vec2(stepUv.x,0.), 1., dx, dy);
+    float northSlope = fieldAt(uv + vec2(0.,stepUv.y), 1., dx, dy) - fieldAt(uv - vec2(0.,stepUv.y), 1., dx, dy);
+    float cosLat = max(.28, length(normalize(vDir).xz));
+    vec3 slope = normalize(vEast) * eastSlope / cosLat + normalize(vNorth) * northSlope;
+    vec3 normal = normalize(n - .84 * uNear * (1. - sea) * slope);
+    float direct = max(0., dot(normal, uSun));
+    // Cloud height controls how far the shadow falls across the satellite image.
+    vec2 offset = sunward * .0038 / max(.16, solar);
+    float shadow = smoothstep(.09, .84, coverAt(uv + offset, dx, dy));
+    vec3 albedo = photo * photo;
+    vec3 ground = albedo * (vec3(.17, .22, .30) + sunlight(solar) * (1.23 * sqrt(direct)));
+    ground *= 1. - .48 * shadow * day;
+    vec3 h = normalize(uSun + eye);
+    float spec = max(0., dot(n, h));
+    ground += sea * (1. - shadow) * day * sunlight(solar) * (.46 * pow(spec, 130.) + .085 * pow(spec, 28.));
+    vec3 night = vec3(.0014, .0033, .0075) + albedo * vec3(.025, .035, .065);
+    float emission = smoothstep(.018, .78, city);
+    float cityGlow = fieldAt(uv, 0., dx * 7., dy * 7.);
+    vec3 lights = mix(vec3(.94, .43, .14), vec3(1., .85, .59), emission) * emission * 1.18;
+    night += lights + vec3(.25, .12, .045) * cityGlow;
+    vec3 color = mix(night, ground, day);
+    float depth = pow(1. - face, 3.4);
+    vec3 air = mix(vec3(.24,.09,.033), vec3(.065,.25,.53), smoothstep(-.09,.30,solar));
+    color = color * (1. - depth * .32) + air * depth * (.09 + .74 * day);
+    gl_FragColor = vec4(color, 1.);
+    ${DITHER}`;
 
-    /* Fine grain keeps coasts and ground crisp up close, where the textures run out. */
-    float grain = noise(d * 380.) * .6 + noise(d * 1150.) * .4;
-    float soft = max(fwidth(ground.a) * .75, .035);
-    float land = smoothstep(.5 - soft, .5 + soft, ground.a + (grain - .5) * .22 * uNear);
-    vec3 base = ground.rgb * ground.rgb * (1. + (grain - .5) * .5 * uNear * land);
-    vec2 slope = (shape.rg - .5) / .028;
-    vec3 nb = normalize(n - (east * slope.x + north * slope.y) * .042 * land);
-
-    vec2 sunward = vec2(dot(uSun, east) / (level * 6.2831853), dot(uSun, north) / 3.14159265);
-    vec2 cuv = uv + vec2(uCloud, 0.);
-    float low = textureGrad(uRelief, cuv, gx, gy).b;
-    float lowSun = textureGrad(uRelief, cuv + sunward * .0028, gx, gy).b;
-    float high = textureGrad(uRelief, uv + vec2(uCloud * 1.7 + .37, 0.), gx, gy).a;
-    float shade = 1. - .3 * lowSun * (1. - low);
-
-    float sunUp = dot(n, uSun);
-    float day = smoothstep(-.14, .28, sunUp);
-    float direct = clamp(dot(nb, uSun) * 1.1 + .06 + (1. - uNear) * .3, 0., 1.) * smoothstep(-.1, .12, sunUp - (1. - uNear) * .2);
-    vec3 sunlight = mix(vec3(1., .5, .26), vec3(1., .97, .92), smoothstep(-.02, .32, sunUp));
-    vec3 h = normalize(uSun + v);
-    float ripple = noise(d * 900. + uTime * .2) - .5;
-    float glint = pow(max(dot(normalize(n + (east * ripple + north * (grain - .5)) * .014 * uNear), h), 0.), 180.) * 1.3
-      + pow(max(dot(n, h), 0.), 22.) * .16;
-    vec3 c = base * sunlight * (direct * shade * 1.3);
-    c += sunlight * glint * (1. - land) * (1. - low) * shade * day;
-    c += vec3(.05, .1, .2) * pow(1. - max(dot(n, v), 0.), 5.) * (1. - land) * day * .5;
-    c += base * vec3(.5, .6, 1.) * .014;
-
-    /* Cloud is brighter on its sunward side and casts a soft shadow on the ground behind it. */
-    float depth = clamp(1. + (low - lowSun) * 2.4, .6, 1.25) * (.8 + low * .2);
-    vec3 white = vec3(.86, .89, .93) * sunlight * clamp(sunUp * 1.2 + .12, 0., 1.) * depth + vec3(.01, .014, .024);
-    float cover = clamp(low * 1.05, 0., 1.);
-    c = mix(c, white, cover);
-    c = mix(c, white * .92, high * .36 * (1. - cover));
-
-    /* Air thickens toward the edge, blue by day and warm where the sun sets. */
-    float haze = 1. - exp(-(1. / (max(dot(n, v), 0.) + .15) - .87) * .16);
-    vec3 sky = mix(vec3(1., .42, .18), vec3(.2, .46, 1.), smoothstep(-.08, .3, sunUp)) * smoothstep(-.3, .22, sunUp);
-    c = c * (1. - haze * .5) + sky * haze * .85 + vec3(.1, .22, .5) * day * .03;
-    gl_FragColor = vec4(c, 1.);
+/* The moving cloud deck sits above the relief, so the camera sees real separation at the horizon. */
+const CLOUDS = GEOGRAPHY + /* glsl */`
+  void main() {
+    vec2 uv, dx, dy, sunward;
+    coordinates(uv, dx, dy, sunward);
+    float raw = coverAt(uv, dx, dy);
+    vec3 n = normalize(vNormal2), eye = normalize(-vView);
+    float solar = dot(n, uSun);
+    float face = max(0., dot(n, eye));
+    float day = smoothstep(-.15, .16, solar);
+    float side = coverAt(uv + sunward * .0035, dx, dy);
+    float relief = clamp(1. + (raw - side) * 1.6 * uNear, .65, 1.24);
+    float density = smoothstep(.045, .91, raw);
+    float silver = max(0., raw - side) * smoothstep(.02,.38,solar);
+    vec3 lit = (vec3(.14,.19,.26) + sunlight(solar) * (.96 * sqrt(max(0.,solar)))) * relief;
+    vec3 clouds = mix(vec3(.009,.017,.039),lit,day) + sunlight(solar) * silver * .36;
+    float lights = fieldAt(uv,0.,dx,dy);
+    clouds += vec3(.20,.088,.033)*lights*(1.-day);
+    float alpha = clamp(density * 1.04 + raw * .11, 0., .98);
+    gl_FragColor = vec4(clouds, alpha * (.68+.32*smoothstep(0.,.18,face)));
     ${DITHER}`;
 
 /* A thin shell of light outside the edge, measured by how close each line of sight passes to the surface. */
@@ -116,10 +137,15 @@ const AIR = /* glsl */`
     vec3 ray = normalize(vView);
     vec3 nearest = ray * dot(vCentre, ray) - vCentre;
     float height = max(0., length(nearest) / uRadius - 1.);
-    float glow = exp(-height / uThin) * .85 + exp(-height / (uThin * 3.6)) * .2;
     float sunUp = dot(normalize(nearest), uSun);
-    vec3 blue = mix(vec3(.42, .68, 1.), vec3(.12, .3, .95), smoothstep(0., uThin * 2.5, height));
-    gl_FragColor = vec4(mix(vec3(1., .45, .2), blue, smoothstep(-.1, .3, sunUp)), glow * smoothstep(-.32, .2, sunUp) * uAlpha);
+    float day = smoothstep(-.24,.40,sunUp);
+    float dusk = (1. - smoothstep(.04,.36,abs(sunUp))) * smoothstep(-.27,-.02,sunUp);
+    float low = exp(-height / uThin), high = exp(-height / (3.2 * uThin));
+    vec3 blue = mix(vec3(.11,.47,.82), vec3(.026,.11,.42), smoothstep(0.,uThin*2.7,height));
+    vec3 spectrum = mix(blue, vec3(1.,.42,.12), dusk*.78*low);
+    float sunrise = pow(max(0.,sunUp), 7.);
+    spectrum = mix(spectrum, vec3(1.,.81,.58), .38 * sunrise * low);
+    gl_FragColor = vec4(spectrum, (.76 * low + .15 * high) * (.035 + .9*day + dusk*.20 + sunrise*.24) * uAlpha);
     ${SHADER_END}`;
 
 /* Warm dust at the farthest depth, so Earth covers it. It thins as the view widens. */
@@ -157,27 +183,6 @@ const HAZE = SHADER_BASE + /* glsl */`
     c += vec3(1., .35, .45) * arm * disc * smoothstep(.68, .8, fbm(vec3(p * 90., 2.))) * .45;
     gl_FragColor = vec4(c, uAlpha);
     ${DITHER}`;
-
-const LIGHT_VERTEX = /* glsl */`
-  attribute float aSize, aStrength;
-  uniform float uUnit;
-  uniform vec3 uSun;
-  varying float vStrength;
-  void main() {
-    vec4 view = modelViewMatrix * vec4(position, 1.);
-    vec3 n = normalize(normalMatrix * position);
-    float night = 1. - smoothstep(-.12, .14, dot(n, uSun));
-    vStrength = aStrength * night * smoothstep(.05, .3, dot(n, normalize(-view.xyz)));
-    gl_PointSize = max(1., aSize * uUnit * .8);
-    gl_Position = projectionMatrix * view;
-  }`;
-const LIGHT_FRAGMENT = /* glsl */`
-  precision highp float;
-  varying float vStrength;
-  void main() {
-    float a = pow(max(0., 1. - length(gl_PointCoord * 2. - 1.)), 1.8) * vStrength;
-    gl_FragColor = vec4(mix(vec3(1., .58, .22), vec3(1., .92, .76), a), a);
-  }`;
 
 /* aSize is in screen pixels. aGlow, when set, is in scene units, for soft light that scales with the galaxy. */
 const STAR_VERTEX = /* glsl */`
@@ -280,13 +285,26 @@ const planetAt = (radius: number, turn: number) => new Vector3(Math.cos(turn) * 
 export async function createGalaxy(holder: HTMLElement): Promise<StageScene> {
   const compact = window.matchMedia(COMPACT);
   const light = Math.min(window.innerWidth, window.innerHeight) < 600;
-  const { renderer, scene, camera, view, start } = createLoop(holder, light);
+  const loop = createLoop(holder, light);
+  let imagery: Awaited<ReturnType<typeof loadEarthImagery>> | undefined;
+  try {
+    imagery = await loadEarthImagery(orbitalAtlas);
+    return await buildGalaxy(loop, compact, light, imagery);
+  } catch (error) {
+    loop.dispose();
+    imagery?.dispose();
+    throw error;
+  }
+}
 
-  const maskWidth = Math.min(light ? 2048 : 4096, renderer.capabilities.maxTextureSize);
-  const mask = landMask(maskWidth);
-  const maps = await bakeEarth(renderer, { width: maskWidth, mask, maskWidth, coast: .3 });
-  mask.dispose();
-
+async function buildGalaxy(
+  { renderer, scene, camera, view, start }: ReturnType<typeof createLoop>,
+  compact: MediaQueryList,
+  light: boolean,
+  imagery: Awaited<ReturnType<typeof loadEarthImagery>>,
+): Promise<StageScene> {
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  imagery.surface.anisotropy = imagery.atlas.anisotropy = anisotropy;
   const uTime = { value: 0 };
   const uCloud = { value: 0 };
   const uSun = { value: SUN_START.clone() };
@@ -295,7 +313,7 @@ export async function createGalaxy(holder: HTMLElement): Promise<StageScene> {
   const value = (amount = 0) => ({ value: amount });
   const air = { uSun, uRadius: value(1), uAlpha: value(1), uThin: value(.011) };
   const dust = { uAlpha: value(1), uAspect: value(1), uWide: value() };
-  const lightUnit = value(1);
+  const globeMaps = { ...shared, uSurface: { value: imagery.surface }, uAtlas: { value: imagery.atlas }, uSun, uCloud, uNear };
   const starMaterial = (depthTest = true) => new ShaderMaterial({
     vertexShader: STAR_VERTEX, fragmentShader: STAR_FRAGMENT, transparent: true, depthWrite: false, depthTest, blending: AdditiveBlending,
     uniforms: { uUnit: value(1), uRatio: value(1), uAlpha: value(1), uGrow: value(1), uTime },
@@ -313,19 +331,17 @@ export async function createGalaxy(holder: HTMLElement): Promise<StageScene> {
   const spin = new Group();
   const detail = light ? 96 : 160;
   const globe = new Mesh(new SphereGeometry(1.03, detail, detail / 2), new ShaderMaterial({
-    vertexShader: EARTH_VERTEX, fragmentShader: EARTH,
-    uniforms: { ...shared, uSurface: { value: maps.surface }, uRelief: { value: maps.relief }, uSun, uCloud, uNear },
+    vertexShader: VERTEX, fragmentShader: EARTH, uniforms: globeMaps,
   }));
-  const shell = new Mesh(new SphereGeometry(1.03 * 1.3, 64, 32), new ShaderMaterial({
+  const clouds = new Mesh(new SphereGeometry(1.03 * 1.0038, detail, detail / 2), new ShaderMaterial({
+    vertexShader: VERTEX, fragmentShader: CLOUDS, uniforms: globeMaps, transparent: true, depthWrite: false,
+  }));
+  const shell = new Mesh(new SphereGeometry(1.03 * 1.15, 96, 48), new ShaderMaterial({
     vertexShader: AIR_VERTEX, fragmentShader: AIR, side: BackSide, transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: air,
   }));
-  spin.add(globe);
-  for (const north of [true, false]) {
-    spin.add(new Points(lightGeometry(north), new ShaderMaterial({
-      vertexShader: LIGHT_VERTEX, fragmentShader: LIGHT_FRAGMENT, side: FrontSide,
-      transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { uUnit: lightUnit, uSun },
-    })));
-  }
+  clouds.renderOrder = 1;
+  shell.renderOrder = 2;
+  spin.add(globe, clouds);
   earth.add(shell, spin);
 
   const field = new Points(starGeometry(fieldStars(light ? 2600 : 5200)), starMaterial());
@@ -381,7 +397,7 @@ export async function createGalaxy(holder: HTMLElement): Promise<StageScene> {
   const controls = start(delta => {
     time += delta;
     uTime.value = time;
-    uCloud.value = time * .0011;
+    uCloud.value = time * .00024;
     const { halfWidth, halfHeight, pixels, ratio } = view;
     const small = compact.matches;
     const out = clamp(view.progress / ARRIVE);
@@ -409,13 +425,12 @@ export async function createGalaxy(holder: HTMLElement): Promise<StageScene> {
     earth.position.copy(anchor).addScaledVector(offset.copy(begin).sub(anchor), shrink);
     earth.scale.setScalar(size);
     earth.rotation.set(-.3 + view.pointerY * .03, view.pointerX * .05, -.18);
-    spin.rotation.y = -.35 + time * .018;
+    spin.rotation.y = -.46 + time * .013;
     earth.visible = across > 1.6;
-    lightUnit.value = size * pixels;
     shared.uScale.value = size;
     uNear.value = ramp(30, 320, across);
     air.uRadius.value = size * 1.03;
-    air.uThin.value = .011 + .07 * (1 - ramp(12, 200, across));
+    air.uThin.value = .0048 + .033 * (1 - ramp(12, 200, across));
     marble.position.copy(earth.position);
     marble.material.uniforms.uAlpha.value = (1 - ramp(2.5, 9, across)) * (1 - ramp(.5, .66, out));
 
@@ -462,5 +477,5 @@ export async function createGalaxy(holder: HTMLElement): Promise<StageScene> {
     dust.uAspect.value = halfWidth / halfHeight;
   });
   warmUp(renderer, scene, camera);
-  return { ...controls, dispose() { controls.dispose(); maps.dispose(); } };
+  return { ...controls, dispose() { controls.dispose(); imagery.dispose(); } };
 }
