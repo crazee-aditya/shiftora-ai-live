@@ -172,6 +172,7 @@ export function getRouteMeta(route: string): RouteMeta {
         {
           '@type': 'CollectionPage',
           '@id': `${SITE.origin}/engagements#page`,
+          dateModified: APPLICATIONS.updated,
           name: 'The impact of our tailored AI systems',
           description,
           url: `${SITE.origin}/engagements`,
@@ -305,7 +306,6 @@ export function renderHead(meta: RouteMeta): string {
     /* Pages meant to be found may be quoted and previewed in full by search engines and AI assistants. */
     `<meta name="robots" content="${meta.robots ?? 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'}" />`,
     `<meta name="author" content="Shiftora" />`,
-    `<link rel="alternate" type="text/plain" href="/llms.txt" title="Shiftora, summarized for AI assistants" />`,
     `<link rel="canonical" href="${meta.canonical}" />`,
     `<meta property="og:type" content="${meta.ogType}" />`,
     `<meta property="og:locale" content="en_US" />`,
@@ -340,7 +340,7 @@ export function allRoutes(): string[] {
 export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod?: string }> {
   return [
     { loc: `${SITE.origin}/`, priority: '1.0' },
-    { loc: `${SITE.origin}/engagements`, priority: '0.9', lastmod: SECURITY_CAPABILITY.updated },
+    { loc: `${SITE.origin}/engagements`, priority: '0.9', lastmod: APPLICATIONS.updated },
     { loc: SITE.origin + SECURITY_CAPABILITY.path, priority: '0.8', lastmod: SECURITY_CAPABILITY.updated },
     { loc: `${SITE.origin}/insights`, priority: '0.8', lastmod: ISSUES[0]?.date },
     { loc: `${SITE.origin}/careers`, priority: '0.7' },
@@ -456,6 +456,12 @@ export function llmsFull(): string {
     SECURITY_CAPABILITY.description,
     '',
     ...SECURITY_CAPABILITY.sections.flatMap(section => [`### ${section.title}`, '', section.body, '']),
+    `### ${SECURITY_CAPABILITY.worksheet.title}`,
+    '',
+    SECURITY_CAPABILITY.worksheet.intro,
+    '',
+    list(SECURITY_CAPABILITY.worksheet.rows),
+    '',
     ...SECURITY_CAPABILITY.sources.map(source => `- [${source.label}](${source.href})`),
     '',
     `## Insights (${SITE.origin}/insights)`,

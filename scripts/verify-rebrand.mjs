@@ -283,7 +283,7 @@ const servicePage = serviceGraph.find(node => node['@type'] === 'WebPage');
 const service = serviceGraph.find(node => node['@type'] === 'Service');
 if (!servicePage?.dateModified || revisions.size !== 3 ||
     revisions.get(serviceUrl) !== servicePage.dateModified ||
-    revisions.get('https://www.shiftora.ai/engagements') !== servicePage.dateModified ||
+    revisions.get('https://www.shiftora.ai/engagements') !== engagementsCollection.dateModified ||
     !insights.includes('id="issue-' + revisions.get('https://www.shiftora.ai/insights') + '"')) {
   throw new Error('Verification failed: sitemap dates must match the editorial updates.');
 }
@@ -305,6 +305,8 @@ const llms = readFileSync('dist/llms.txt', 'utf8');
 const llmsFull = readFileSync('dist/llms-full.txt', 'utf8');
 const robots = readFileSync('dist/robots.txt', 'utf8');
 for (const [document, phrase, label] of [
+  [migration.slice(migration.indexOf('<body')), 'Example readiness worksheet for a payment API', 'visible service worksheet'],
+  [llmsFull, 'Example readiness worksheet for a payment API', 'service worksheet in the full text'],
   [llms, serviceUrl, 'service discovery URL'],
   [llmsFull, serviceUrl, 'full service discovery URL'],
   [llms, '# Shiftora\n', 'llms.txt title'],
