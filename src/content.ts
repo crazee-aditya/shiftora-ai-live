@@ -31,6 +31,7 @@ export const HOME_IMPACT = {
 } as const;
 
 export const APPLICATIONS = {
+  updated: '2026-12-03',
   title: ['The impact of our', 'tailored AI systems'],
   body: 'What becomes possible when our team is put to work on challenges like these.',
   jump: 'See our work',
@@ -104,7 +105,7 @@ export const SECURITY_CAPABILITY = {
   label: 'Security engineering',
   path: '/engagements/post-quantum-cryptography-migration',
   service: 'Post-quantum cryptography migration',
-  updated: '2026-12-03',
+  updated: '2026-12-06',
   description: 'Shiftora helps enterprise security teams assess post-quantum readiness, inventory cryptographic dependencies and pilot NIST-standard key exchange and digital signatures.',
   title: 'Preparing for post-quantum cryptography',
   body: 'We’ve built customer platforms that connect to payment providers through APIs. We help teams identify where their systems exchange keys or verify digital signatures, then test NIST-standard post-quantum alternatives before a wider rollout.',
@@ -131,6 +132,15 @@ export const SECURITY_CAPABILITY = {
       body: 'Start with one integration in a test environment. Check whether both ends support the proposed change, measure its effect on latency and message size, and test the rollback path. The results help the team decide which dependencies are ready, which need a vendor change and which to migrate next.',
     },
   ],
+  worksheet: {
+    title: 'Example readiness worksheet for a payment API',
+    intro: 'Illustrative assessment. For one integration, record who controls each dependency, what evidence is available and which decision that evidence supports.',
+    rows: [
+      { title: 'Customer platform to payment provider', body: 'The platform owner records where TLS terminates and which versions the client supports. Ask the provider for its supported key establishment options. If either endpoint is undocumented, record the owner and the open question before scheduling a pilot.' },
+      { title: 'Signed payment notifications', body: 'Where a provider uses digital signatures for callbacks, the provider owns the signing key and the platform verifies the signature. Record the supported signing algorithms, how key rotation is communicated and which versions of the verification library are deployed.' },
+      { title: 'Pilot decision', body: 'Agree on an acceptable latency budget and rollback criteria with the application owner before testing. Record the baseline, the pilot result and any incompatible clients. The decision is whether to proceed, repeat the test or wait for a specific vendor dependency.' },
+    ],
+  },
   sources: [
     { label: 'NIST post-quantum cryptography standards', href: 'https://csrc.nist.gov/projects/post-quantum-cryptography' },
     { label: 'Joint industry statement on the transition', href: 'https://openai.com/index/joint-statement-post-quantum-cryptography/' },

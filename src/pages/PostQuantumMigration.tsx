@@ -22,6 +22,13 @@ export default function PostQuantumMigration() {
               <section key={section.title}><h2>{section.title}</h2><p>{section.body}</p></section>
             ))}
             <section>
+              <h2>{service.worksheet.title}</h2>
+              <p>{service.worksheet.intro}</p>
+              <ul>{service.worksheet.rows.map(row => (
+                <li key={row.title}><strong>{row.title}.</strong> {row.body}</li>
+              ))}</ul>
+            </section>
+            <section>
               <h2>Discuss a migration pilot</h2>
               <p>{service.body}</p>
               <a href={HOME_CONTACT.href}>Talk to Shiftora about PQC migration</a>
