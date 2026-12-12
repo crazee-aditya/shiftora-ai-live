@@ -45,7 +45,13 @@ export default function OpeningMandate() {
         <span>{ESTATE_OPENING_HEADLINE[0]}</span>{' '}<span>{ESTATE_OPENING_HEADLINE[1]}</span>
       </h1>
       <div className="opening-mandate__foot">
-        <p className="opening-mandate__lede">{HOME_LEDE}</p>
+        <div className="opening-intro">
+          <p className="opening-mandate__lede">{HOME_LEDE}</p>
+          <div className="hero-actions">
+            <a href="/engagements#impact">Explore our work ↗</a>
+            <a href="https://cal.com/shiftora.ai/30min">Book 30 minutes ↗</a>
+          </div>
+        </div>
         <a className="opening-mandate__link" href="#estate-firm">
           The firm<span aria-hidden="true">↓</span>
         </a>

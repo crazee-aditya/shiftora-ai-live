@@ -36,7 +36,7 @@ const WIDE: State[] = [
   /* firm    */ state({ x: .48, s: .7, look: .42 }),
   /* work    */ state({ x: .46, s: .72 }),
   /* partner */ state({ x: -.5, y: -.75, s: 1.15, grat: .1, dusk: 0, rim: 0 }),
-  /* contact */ state({ x: .6, y: -.5, s: .96, grat: .2, dusk: 0, rim: 0 }),
+  /* contact */ state({ x: .51, y: -.06, s: .63, grat: .08, dusk: .14, rim: .08 }),
 ];
 /*
  * On small screens the canvas scrolls with the page. The globe sits where globe-journey.css puts the poster:
@@ -310,11 +310,11 @@ const MAPS = /* glsl */`
     vec3 east = normalize(vEast), north = normalize(vNorth);
     vec3 albedo = texture2D(uSurface, uv).rgb;
     vec3 atlas = texture2D(uAtlas, uv).rgb;
-    float detail = smoothstep(0., .56, uDusk);
+    float detail = mix(.32, 1., smoothstep(0., .56, uDusk));
     float cosLat = max(.23, length(normalize(vDir).xz));
     vec2 tangentUv = vec2(1. / (6.2831853 * cosLat), .31831);
     vec2 parallax = vec2(east.z, north.z) * tangentUv / max(.24, n.z);
-    vec2 weatherUv = uv + vec2(uTime * .00024, 0.) + parallax * (.0035 * detail);
+    vec2 weatherUv = uv + vec2(uTime * (.00029 + .00012 * cos(uv.y * 15.)), .0008 * sin(uv.x * 6.2831853 + uTime * .04)) + parallax * (.0035 * detail);
     float solar = dot(n, uSun);
     vec2 offset = vec2(dot(east, uSun), dot(north, uSun)) * tangentUv * .0045 / max(.23, solar);
     float clouds = smoothstep(.08, .88, texture2D(uAtlas, weatherUv).r);
@@ -338,7 +338,7 @@ const MAPS = /* glsl */`
     vec3 litGround = surface * (.53+.57*sqrt(direct)) * mix(vec3(1.,.77,.60),vec3(1.04,1.04,1.02),smoothstep(0.,.36,solar));
     vec3 halfLight = normalize(uSun + vec3(0.,0.,1.));
     float glint = pow(max(0.,dot(n,halfLight)),48.) * smoothstep(-.02,.18,solar);
-    litGround += vec3(.57,.53,.41) * glint * (1.-land) * (1.-clouds);
+    litGround += vec3(.57,.53,.41) * glint * 1.24 * (1.-land) * (1.-clouds);
 
     vec3 nightSide = mix(vec3(.027,.052,.084),vec3(.16,.185,.196),luma) + albedo*.075;
     nightSide = mix(nightSide,vec3(.115,.147,.18),clouds*.64);
@@ -349,7 +349,10 @@ const MAPS = /* glsl */`
     vec3 orbital = mix(nightSide,litGround,daySide) + cityLight*dark*(1.-.76*clouds);
     orbital += twilight*(vec3(.032,.043,.071)+vec3(.14,.062,.019)*clouds);
     orbital = mix(orbital,mix(vec3(.20,.40,.57),vec3(.66,.82,.86),daySide),limb*(.34+.37*daySide));
-    return mix(color,orbital,detail);
+    // Forward scattering fades into the night side of the limb.
+    float rim = pow(1. - clamp(n.z, 0., 1.), 4.);
+    vec3 air = mix(vec3(.10,.28,.50), vec3(.64,.86,1.), daySide);
+    return mix(mix(color,orbital,detail), air, rim * (.20 + .30 * daySide));
   }
 `;
 const FRAGMENTS = {
@@ -520,7 +523,38 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
   const rimAlpha = { value: 0 };
   /* Coast and wind paths are complete when their materials first become visible. */
   const draw = { value: 2 };
+  // Illustrative routes follow the globe and dissolve before the layers separate.
+  const routePoints: Vector3[] = [];
+  const phaseByVertex: number[] = [];
+  const hubs = [...CITIES, [72.88, 19.08], [55.27, 25.2]].map(([lon, lat]) => direction(lon, lat));
+  for (const [from, to] of [[0, 2], [2, 3], [1, 6], [6, 5], [5, 4], [0, 5]]) {
+    const start = hubs[from], end = hubs[to];
+    for (let i = 0; i < 64; i++) {
+      for (const t of [i / 64, (i + 1) / 64]) {
+        routePoints.push(start.clone().lerp(end, t).normalize().multiplyScalar(1.009 + .12 * Math.sin(Math.PI * t)));
+        phaseByVertex.push(t);
+      }
+    }
+  }
+  const routeGeometry = new BufferGeometry().setFromPoints(routePoints);
+  routeGeometry.setAttribute('along', new Float32BufferAttribute(phaseByVertex, 1));
   const material = {
+    routes: new ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uTime: shared.uTime, opacityFactor: { value: 0 } },
+      vertexShader: `attribute float along;
+        varying float distanceOnArc;
+        void main() {
+          distanceOnArc = along;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `uniform float uTime, opacityFactor;
+        varying float distanceOnArc;
+        void main() {
+          float pulse = pow(max(0., cos(6.2831853 * (distanceOnArc - uTime * .19))), 18.);
+          gl_FragColor = vec4(mix(vec3(.73,.88,1.), vec3(1.,.86,.61), pulse), opacityFactor * (.45 + .55 * pulse));
+        }`,
+    }),
     land: surface(FRAGMENTS.land, maps),
     under: surface(FRAGMENTS.under, {}, BackSide),
     wall: surface(FRAGMENTS.wall, {}, DoubleSide),
@@ -577,7 +611,8 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
   spin.add(planet);
   const core = new Mesh(new SphereGeometry(R.core, 96, 64), material.core);
   const graticule = new LineSegments(graticuleGeometry(), material.grat);
-  spin.add(core, graticule);
+  const routes = new LineSegments(routeGeometry, material.routes);
+  spin.add(core, graticule, routes);
   const halo = new Mesh(new PlaneGeometry(3, 3), material.halo);
   halo.renderOrder = -1;
   root.add(halo);
@@ -661,7 +696,8 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
 
     /* Continue the orbit when the reader pauses on a section. */
     angle += delta * .022 * (1 + 2 * (1 - Math.cos(angle - .52)));
-    spin.rotation.y = angle + .23 * now.dusk;
+    const connectionPhase = small ? 0 : phase(current, .82, 1.65) * (1 - phase(current, 3.04, 3.42));
+    spin.rotation.y = angle + .23 * now.dusk - .59 * connectionPhase;
     tilt.rotation.z = (-16 - 4 * framing) * RAD;
     core.rotation.y = .15 * time + .18 * waterLift;
 
@@ -695,6 +731,8 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
       half.air.position.y = airOffset * half.sign;
       half.air.visible = airLift > .002 || now.rim > .002;
     }
+    material.routes.uniforms.opacityFactor.value = connectionPhase * (1 - framing);
+    routes.visible = material.routes.uniforms.opacityFactor.value > .01;
     shared.uTime.value = time;
     shared.uGlow.value = coreLight;
     shared.uScale.value = scale;

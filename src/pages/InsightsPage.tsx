@@ -1,5 +1,7 @@
 import { useRef } from 'react';
 import { DirectionalArrow } from '../components/DirectionalArrow';
+import { ReadingList } from './LibraryPage';
+import { notes } from '../library';
 import { SiteNav } from '../components/SiteNav';
 import { useStage } from '../concepts/useStage';
 import { HOME_CONTACT, INSIGHTS } from '../content';
@@ -57,12 +59,13 @@ export default function InsightsPage() {
                 </h1>
                 <p>{INSIGHTS.body}</p>
                 <div className="insights-hero__links">
-                  {latest && <a href={`#issue-${latest.date}`}>{INSIGHTS.jump}<span aria-hidden="true">↓</span></a>}
+                  <a href="#notes">{INSIGHTS.jump}<span aria-hidden="true">↓</span></a>
                   <a href="#subscribe">{INSIGHTS.subscribe}<span aria-hidden="true">↓</span></a>
                 </div>
               </div>
             </section>
 
+            <div id="notes"><ReadingList items={notes} title="Engineering notes" /></div>
             {latest && (
               <section className="issue" id={`issue-${latest.date}`} aria-labelledby="latest-title">
                 <header className="issue__header" data-scene="reading">

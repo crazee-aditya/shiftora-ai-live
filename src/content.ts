@@ -172,17 +172,17 @@ export const CAREERS_PEOPLE = {
 export const NEWSLETTER_ACTION = 'https://buttondown.com/api/emails/embed-subscribe/shiftora';
 
 export const INSIGHTS = {
-  title: ['The AI frontier,', 'every week'],
-  body: 'The AI advances worth knowing about, and what they could mean for your business.',
-  jump: 'Read this week’s brief',
+  title: ['Engineering notes', 'and AI research'],
+  body: 'Decisions behind enterprise systems, from a delayed flight to a disputed invoice.',
+  jump: 'Read the notes',
   subscribe: 'Subscribe to the newsletter',
   earlier: 'Earlier briefs',
-  note: 'Written with AI each week from the sources linked.',
+  note: 'Research brief written with AI from the linked sources.',
   newsletter: {
-    title: 'A sharper view of AI, once a week',
+    title: 'Get the next research brief',
     body: 'One short email on the research, tools and real-world work moving AI forward.',
     action: 'Subscribe',
-    note: 'One email a week. Unsubscribe anytime.',
+    note: 'Confirm by email. Unsubscribe anytime.',
     opened: 'Finish signing up in the new tab, then confirm your email from your inbox.',
   },
 } as const;

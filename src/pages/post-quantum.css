@@ -8,5 +8,5 @@
 .pqc-reading p,.pqc-reading ul{margin:0;font-size:clamp(16px,1.4vw,20px);line-height:1.55}
 .pqc-reading ul{padding:0;list-style:none}
 .pqc-reading li+li{margin-top:6px}
-.pqc-page main a{text-decoration:underline;text-underline-offset:.17em;text-decoration-thickness:1px}
+.pqc-page main a{display:inline-flex;align-items:center;min-height:46px;text-decoration:underline;text-underline-offset:.17em;text-decoration-thickness:1px}
 @media(max-width:700px){.pqc-reading section{grid-template-columns:1fr}.pqc-reading h2{grid-row:auto}}

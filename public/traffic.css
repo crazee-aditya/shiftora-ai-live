@@ -1,0 +1,10 @@
+body { margin: 5vw; font: 16px 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eeece5; color: #121312; }
+h1 { font-size: clamp(36px, 6vw, 90px); letter-spacing: -.05em; margin: 0 0 30px; }
+nav a { color: inherit; margin-right: 18px; display: inline-flex; align-items: center; min-height: 46px; }
+p { max-width: 70ch; line-height: 1.5; }
+h2, th { text-transform: capitalize; }
+h2 { margin-top: 54px; }
+div { overflow: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }
+td, th { border-bottom: 1px solid #999; text-align: right; padding: 14px 12px; }
+td:first-child, th:first-child { text-align: left; }

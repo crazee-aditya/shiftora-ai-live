@@ -71,3 +71,8 @@
   .opening-mandate__title > span { transform: none; }
   .opening-mandate__link > span { transition: none; }
 }
+
+.hero-actions { display: flex; gap: 8px clamp(14px, 2vw, 32px); flex-wrap: wrap; margin-top: 18px; }
+.hero-actions a { display: inline-flex; align-items: center; min-height: 46px; font-size: clamp(14px, 1.2vw, 18px); border-bottom: 1px solid; letter-spacing: -.015em; }
+.hero-actions a:hover { color: #365b57; }
+@media(max-width: 359px) { .hero-actions a { font-size: 13px; } }

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { cases } from '../library';
 import { SiteNav } from '../components/SiteNav';
 import { DirectionalArrow } from '../components/DirectionalArrow';
 import { APPLICATION_RECORDS, APPLICATIONS, HOME_CONTACT, SECURITY_CAPABILITY } from '../content';
@@ -32,7 +33,9 @@ export default function WorkOverview() {
                   <span>{APPLICATIONS.title[0]}</span>{' '}<span>{APPLICATIONS.title[1]}</span>
                 </h1>
                 <p>{APPLICATIONS.body}</p>
-                <a href="#impact">{APPLICATIONS.jump}<span aria-hidden="true">↓</span></a>
+                <div className="work-shortcuts">
+                  <a href="#impact">{APPLICATIONS.jump}<span aria-hidden="true">↓</span></a>
+                </div>
               </div>
             </section>
 
@@ -55,7 +58,7 @@ export default function WorkOverview() {
                       </h3>
                     </div>
                     <div className="work-card__detail" id={`work-detail-${index}`}>
-                      <p>{record.body}</p>
+                      <p>{record.body}<br /><a href={cases[index].path}>Read the case study ↗</a></p>
                     </div>
                   </li>
                 ))}

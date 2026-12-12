@@ -1,0 +1,33 @@
+.journal main, .reading-list { width: min(100% - 2 * var(--estate-gutter), 1380px); margin-inline: auto; }
+.journal .reading-list { width: 100%; }
+.journal-intro { padding: clamp(42px, 6vw, 110px) 0; }
+.journal-intro > div, .result small { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+.journal a, .reading-list a, .inline-links a, .work-card__detail a { display: inline-flex; min-height: 46px; align-items: center; }
+.journal h1 { max-width: 18ch; margin: 4vw 0; font-size: clamp(42px, 7vw, 108px); line-height: .99; font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
+.journal-intro > p { max-width: 45ch; margin: 32px 0 0 auto; font-size: clamp(21px, 2.1vw, 34px); line-height: 1.29; letter-spacing: -.026em; }
+.journal-intro img { width: 100%; height: clamp(230px, 32vw, 510px); object-fit: cover; margin-top: 56px; filter: grayscale(1); }
+.journal-section, .reading-list, .booking, .journal-close {
+  display: grid; gap: clamp(22px, 5vw, 96px); grid-template-columns: 2fr 3fr;
+  padding: clamp(36px, 5vw, 86px) 0; border-top: 1px solid var(--estate-line, currentColor);
+}
+.journal h2, .reading-list h2 { font-size: clamp(28px, 3vw, 48px); line-height: 1.04; font-weight: 500; letter-spacing: -.04em; margin: 0; }
+.journal-section p, .booking p { max-width: 54ch; font-size: clamp(18px, 1.55vw, 25px); line-height: 1.47; letter-spacing: -.015em; margin: 0; }
+.booking { grid-template-columns: 1fr 1fr; }
+.booking p { margin: 20px 0; }
+.inline-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding-block: 10px 28px; }
+.inline-links a, .booking a, .journal-intro a, .work-card__detail a { border-bottom: 1px solid currentColor; font-size: 17px; }
+.reading-list a { display: flex; justify-content: space-between; gap: 22px; padding: 18px 0; font-size: clamp(19px, 1.85vw, 32px); line-height: 1.2; letter-spacing: -.03em; border-bottom: 1px solid; }
+.reading-list a:first-child { padding-top: 0; }
+.reading-list a:hover, .inline-links a:hover, .booking a:hover { opacity: .72; }
+.work-card__detail a { position: relative; z-index: 2; margin-top: 10px; }
+@media(max-width: 760px) {
+  .journal-section, .reading-list, .booking, .journal-close { grid-template-columns: minmax(0,1fr); }
+  .journal h1 { margin: 36px 0; overflow-wrap: anywhere; }
+  .journal .estate-footer { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+  .journal .estate-footer a { display: inline-flex; min-width: 48px; }
+  .journal-intro img { margin-top: 32px; }
+}
+
+
+.measure-choice { display: flex; align-items: center; gap: 12px; min-height: 50px; margin-top: 12px; }
+.measure-choice input { width: 20px; height: 20px; accent-color: #22574c; }

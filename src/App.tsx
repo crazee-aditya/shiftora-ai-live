@@ -1,3 +1,5 @@
+import LibraryPage from './pages/LibraryPage';
+import { pages } from './library';
 import EstateConcept from './concepts/EstateConcept';
 import WorkOverview from './concepts/WorkOverview';
 import PostQuantumMigration from './pages/PostQuantumMigration';
@@ -20,5 +22,7 @@ export default function App({ route }: { route?: string }) {
   if (path === SECURITY_CAPABILITY.path) return <PostQuantumMigration />;
   if (path === '/insights') return <InsightsPage />;
   if (path === '/careers') return <CareersPage concept="estate" basePath="" />;
+  const page = pages.find(entry => entry.path === path);
+  if (page) return <LibraryPage page={page} />;
   return <NotFound />;
 }

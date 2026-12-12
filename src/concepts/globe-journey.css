@@ -4,7 +4,7 @@
 /* The static portrait and the WebGL camera share this disc as their registration point. */
 .globe-journey {
   --hero-disc: min(69vw, 124svh);
-  --earth-opacity: .40;
+  --earth-opacity: .49;
 }
 /* Fade the globe layer as a whole so its still and moving frames composite identically. */
 .globe-stage {
@@ -57,7 +57,7 @@ main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background
 @media(max-width:700px),(max-aspect-ratio:17/20){
   .globe-journey {
     --hero-disc: min(88vw, max(240px, 46svh), 560px);
-    --earth-opacity: .66;
+    --earth-opacity: .81;
     --earth-fade-speed: 2.5;
     --stage: max(100svh, var(--globe-header) + var(--hero-copy-end, 280px) + var(--hero-disc) + 60px);
   }

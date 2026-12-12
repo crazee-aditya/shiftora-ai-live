@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import handler from 'serve-handler';
+import { traffic } from './traffic.mjs';
 import { COMMON_SECURITY_HEADERS, RETIRED_PATHS } from './site-policy.mjs';
 
 const projectRoot = resolve(import.meta.dirname, '..');
@@ -49,7 +50,12 @@ function sendGone(request, response) {
 const server = createServer((request, response) => {
   applyCommonHeaders(response);
   try {
-    if (retiredPaths.has(normalizedPath(request.url))) {
+    const path = normalizedPath(request.url);
+    if (['/events', '/booking-event', '/traffic'].includes(path)) {
+      void traffic(request, response, path).catch(() => sendError(response, 500, 'Analytics unavailable'));
+      return;
+    }
+    if (retiredPaths.has(path)) {
       sendGone(request, response);
       return;
     }
@@ -74,7 +80,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error(`Invalid PORT: ${rawPort}`);
 }
 
-server.listen(port, '0.0.0.0', () => {
+server.listen(port, process.env.SITE_BIND || '0.0.0.0', () => {
   console.log(`Shiftora site listening on ${port}`);
 });
 

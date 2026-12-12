@@ -41,6 +41,7 @@ export default function CareersPage({ concept, basePath }: { concept?: ConceptId
           <h2 id="careers-people">{CAREERS_PEOPLE.title}</h2>
           <p className="careers-people__lead">{CAREERS_PEOPLE.lead}</p>
           <p>{CAREERS_PEOPLE.body}</p>
+          <p>On a project, you might sit with a planner to trace a stockout, rebuild the decision from historical orders and explain where your forecast went wrong.</p>
         </div>
         <div>
           <dl>

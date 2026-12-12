@@ -18,16 +18,16 @@ const fontRolesByRoute = {
   '/': [
     { selector: '.estate-wordmark', family: 'Helvetica Neue', weight: 700 },
     { selector: '.opening-mandate__title', family: 'Helvetica Neue', weight: 500 },
-    { selector: '.passage-static > article > p:first-child', family: 'Helvetica Neue', weight: 400 },
-    { selector: '.estate-label', family: 'Helvetica Neue', weight: 500 },
+    { selector: '.opening-mandate__lede', family: 'Helvetica Neue', weight: 400 },
+    { selector: '.opening-mandate__title span', family: 'Helvetica Neue', weight: 500 },
   ],
   '/engagements': [
-    { selector: '.brand-wordmark', family: 'Helvetica Neue', weight: 700 },
-    { selector: '.mandates-hero h1', family: 'Helvetica Neue', weight: 500 },
-    { selector: '.mandate-item h3', family: 'Helvetica Neue', weight: 400 },
-    { selector: '.mandates-close p', family: 'Helvetica Neue', weight: 400 },
-    { selector: '.mandate-item p', family: 'Helvetica Neue', weight: 400 },
-    { selector: '.page-kicker', family: 'Helvetica Neue', weight: 500 },
+    { selector: '.estate-wordmark', family: 'Helvetica Neue', weight: 700 },
+    { selector: '.space-hero h1', family: 'Helvetica Neue', weight: 300 },
+    { selector: '.work-card h3', family: 'Helvetica Neue', weight: 500 },
+    { selector: '.work-card__detail p', family: 'Helvetica Neue', weight: 400 },
+    { selector: '.work-card__face p', family: 'Helvetica Neue', weight: 400 },
+    { selector: '.space-hero p', family: 'Helvetica Neue', weight: 400 },
   ],
   '/careers': [
     { selector: '.brand-wordmark', family: 'Helvetica Neue', weight: 700 },
@@ -232,6 +232,9 @@ try {
   );
 
   const cases = [
+    ...['/contact', '/engagements/travel-visa-platform', '/expertise', '/insights', '/engineering-and-trust', '/insights/agent-recovery'].flatMap(route =>
+      [390, 1440].map(width => ({ route, width, height: width === 390 ? 844 : 1000, screenshot: route.slice(1).replaceAll('/', '-') + '-' + width + '.png' }))),
+    ...[359, 360, 480, 481, 700, 701, 760, 761, 800, 801].map(width => ({ route: '/', width, height: 844 })),
     { route: '/', width: 320, height: 844, screenshot: 'home-320.png' },
     { route: '/engagements', width: 320, height: 844, screenshot: 'engagements-320.png' },
     { route: '/careers', width: 320, height: 844, screenshot: 'careers-320.png' },
@@ -352,7 +355,7 @@ try {
               ? []
               : [\`${'${selector}'} uses ${'${computedFamily}'} ${'${computedWeight}'}; expected ${'${family}'} ${'${weight}'}\`];
           });
-          const firstMandateTitle = document.querySelector('.mandate-item h3');
+          const firstMandateTitle = document.querySelector('.work-card h3');
           const firstMandateRect = firstMandateTitle?.getBoundingClientRect();
           const descriptionCopy = document.querySelector('.description-copy');
           const descriptionRect = descriptionCopy?.getBoundingClientRect();
@@ -363,8 +366,8 @@ try {
           const descriptionHeaderStyle = descriptionHeader ? getComputedStyle(descriptionHeader) : null;
           const descriptionWordmark = document.querySelector('.description-page .brand-wordmark');
           const descriptionWordmarkStyle = descriptionWordmark ? getComputedStyle(descriptionWordmark) : null;
-          const mandatesHero = document.querySelector('.mandates-hero');
-          const mandatesHeroHeading = document.querySelector('.mandates-hero h1');
+          const mandatesHero = document.querySelector('.space-hero');
+          const mandatesHeroHeading = document.querySelector('.space-hero h1');
           const mandatesHeroStyle = mandatesHero ? getComputedStyle(mandatesHero) : null;
           const mandatesHeroWidth = mandatesHero
             ? mandatesHero.clientWidth - Number.parseFloat(mandatesHeroStyle.paddingLeft) - Number.parseFloat(mandatesHeroStyle.paddingRight)
@@ -381,7 +384,7 @@ try {
             const linkRect = link.getBoundingClientRect();
             return (arrowRect.top + arrowRect.height / 2) - (linkRect.top + linkRect.height / 2);
           });
-          const visibleFooterLinks = [...document.querySelectorAll('.brand-footer a')].filter((link) => {
+          const visibleFooterLinks = [...document.querySelectorAll('.brand-footer a, .estate-footer a')].filter((link) => {
             const rect = link.getBoundingClientRect();
             const style = getComputedStyle(link);
             return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
@@ -427,7 +430,7 @@ try {
             descriptionGutter: Number.parseFloat(descriptionHeaderStyle?.paddingLeft ?? '0'),
             descriptionHeaderHeight: descriptionHeader?.getBoundingClientRect().height ?? 0,
             descriptionWordmarkFontSize: Number.parseFloat(descriptionWordmarkStyle?.fontSize ?? '0'),
-            mandatesHeroFontSize: Number.parseFloat(getComputedStyle(document.querySelector('.mandates-hero h1') ?? document.body).fontSize),
+            mandatesHeroFontSize: Number.parseFloat(getComputedStyle(document.querySelector('.space-hero h1') ?? document.body).fontSize),
             mandateTitleFontSize: Number.parseFloat(getComputedStyle(firstMandateTitle ?? document.body).fontSize),
             firstMandateTitleWidth: firstMandateRect?.width ?? 0,
             firstMandateTitleHeight: firstMandateRect?.height ?? 0,
@@ -462,7 +465,7 @@ try {
     );
     const validDocument = !metrics.headingSkip && metrics.duplicateIdCount === 0;
     const validFonts = !requireApprovedTypography || metrics.fontRoleFailures.length === 0;
-    const validArrowAlignment = metrics.arrowAlignmentOffsets.length > 0 &&
+    const validArrowAlignment = (!['/', '/careers', '/engagements', '/404'].includes(testCase.route) || metrics.arrowAlignmentOffsets.length > 0) &&
       metrics.arrowAlignmentOffsets.every((offset) => Math.abs(offset) <= 1);
     const label = `${testCase.route} at ${testCase.width}px`;
     console.log(

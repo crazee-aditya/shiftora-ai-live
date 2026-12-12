@@ -128,3 +128,8 @@
   .story__picture :is(img,svg),.story:hover .story__picture :is(img,svg){transform:none;transition:none}
   .story:hover .story-art path{animation:none}
 }
+
+.insights-page #notes { background: #090a0a; }
+.insights-page .space-title { --rest: min(.38em, 1.6vw); font-size: clamp(16px, 3vw, 46px); }
+.insights-page .issue a { display: inline-flex; align-items: center; min-height: 44px; }
+.work-capability__reference a { min-height: 44px; display: inline-flex; align-items: center; }

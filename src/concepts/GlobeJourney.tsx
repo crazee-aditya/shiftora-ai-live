@@ -17,7 +17,7 @@ export default function GlobeJourney({ engagementsHref }: { engagementsHref: str
     const root = journey.current;
     const hero = root?.querySelector<HTMLElement>('.opening-mandate');
     const title = hero?.querySelector('h1');
-    const lede = hero?.querySelector('.opening-mandate__lede');
+    const lede = hero?.querySelector('.opening-intro');
     if (!root || !hero || !title || !lede) return;
     // Allow enough room beneath the actual mobile copy when it wraps or the reader enlarges the font.
     const align = () => {
@@ -46,6 +46,7 @@ export default function GlobeJourney({ engagementsHref }: { engagementsHref: str
         <section className="globe-scene" id="estate-firm" data-scene="about" aria-labelledby="home-about">
           <h2 id="home-about">{HOME_ABOUT.title}</h2>
           <p>{HOME_ABOUT.body}</p>
+          <div className="inline-links"><a href="/engagements/travel-visa-platform">Inside a visa platform ↗</a></div>
         </section>
 
         <section className="globe-scene globe-scene--firm" data-scene="firm" aria-labelledby="home-firm">
@@ -56,6 +57,7 @@ export default function GlobeJourney({ engagementsHref }: { engagementsHref: str
               <div key={title}><dt>{title}</dt><dd>{body}</dd></div>
             ))}
           </dl>
+          <div className="inline-links"><a href="/expertise">Expertise ↗</a><a href="/engineering-and-trust">Engineering &amp; trust ↗</a></div>
         </section>
 
         <section className="globe-scene" data-scene="work" aria-labelledby="home-impact">
@@ -67,6 +69,7 @@ export default function GlobeJourney({ engagementsHref }: { engagementsHref: str
 
         <section className="globe-contact" data-scene="contact" aria-labelledby="home-contact">
           <h2 id="home-contact">{HOME_CONTACT.title}</h2>
+          <a href="/contact">Send a project brief<DirectionalArrow /></a>
           <a href={HOME_CONTACT.href} target="_blank" rel="noopener noreferrer">{HOME_CONTACT.action}<DirectionalArrow /></a>
         </section>
       </div>

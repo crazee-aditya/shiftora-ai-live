@@ -1,6 +1,7 @@
 import {
   APPLICATIONS, APPLICATION_RECORDS, CAREERS_PEOPLE, HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT, HOME_LEDE, INSIGHTS, PARTNER, SECURITY_CAPABILITY,
 } from './content';
+import { pages, cases, notes, capabilities } from './library';
 import { ISSUES } from './pages/insights';
 
 /*
@@ -115,6 +116,9 @@ function organizationGraph(): object[] {
   ];
 }
 
+const editorialUpdate = '2026-12-12';
+const insightsUpdate = ISSUES[0]?.date > editorialUpdate ? ISSUES[0].date : editorialUpdate;
+
 export function getRouteMeta(route: string): RouteMeta {
   const path = route.length > 1 ? route.replace(/\/+$/, '') : route;
 
@@ -130,6 +134,26 @@ export function getRouteMeta(route: string): RouteMeta {
     };
   }
 
+  const page = pages.find(entry => entry.path === path);
+  if (page) {
+    const canonical = SITE.origin + path;
+    const article = notes.includes(page) || cases.includes(page);
+    const entity = article ? 'Article' : capabilities.includes(page) ? 'Service' : 'WebPage';
+    const description = page.intro.split(/(?<=\.) /)[0];
+    const organization = { '@id': SITE.origin + '/#organization' };
+    return {
+      title: page.title + ' | Shiftora', description, canonical,
+      ogType: article ? 'article' : 'website', themeColor: '#eeece5',
+      jsonLd: [
+        ...organizationGraph(),
+        { '@type': entity, '@id': canonical + '#main', url: canonical, name: page.title, description,
+          ...(article && { headline: page.title, author: organization, publisher: organization }),
+          ...(entity === 'Service' && { provider: organization }),
+        },
+        crumbs(['Shiftora', '/'], [page.title, path]),
+      ],
+    };
+  }
   if (path === SECURITY_CAPABILITY.path) {
     const service = SECURITY_CAPABILITY;
     const canonical = SITE.origin + service.path;
@@ -183,6 +207,7 @@ export function getRouteMeta(route: string): RouteMeta {
               ...APPLICATION_RECORDS.map(({ title: name, body, industry }, index) => ({
                 '@type': 'ListItem',
                 position: index + 1,
+                url: SITE.origin + cases[index].path,
                 name,
                 description: `${industry}. ${body}`,
               })),
@@ -209,9 +234,9 @@ export function getRouteMeta(route: string): RouteMeta {
 
   if (path === '/insights') {
     const description =
-      'Shiftora’s weekly brief on AI research, development and real-world use, with links to every original source.';
+      'Read Shiftora’s engineering notes on enterprise integrations, model deployment and operations, alongside sourced AI research briefs.';
     return {
-      title: 'The AI Frontier, Every Week — Shiftora Insights',
+      title: 'Engineering Notes & AI Research — Shiftora Insights',
       description,
       canonical: `${SITE.origin}/insights`,
       ogType: 'website',
@@ -226,7 +251,7 @@ export function getRouteMeta(route: string): RouteMeta {
           url: `${SITE.origin}/insights`,
           isPartOf: { '@id': `${SITE.origin}/#website` },
           about: { '@id': `${SITE.origin}/#organization` },
-          ...(ISSUES[0] ? { dateModified: ISSUES[0].date } : {}),
+          dateModified: insightsUpdate,
           /* Each weekly brief, with the original sources it links to. */
           hasPart: ISSUES.map(issue => ({
             '@type': 'Article',
@@ -333,16 +358,17 @@ export function renderHead(meta: RouteMeta): string {
 }
 
 export function allRoutes(): string[] {
-  return ['/', '/engagements', SECURITY_CAPABILITY.path, '/insights', '/careers'];
+  return ['/', '/engagements', SECURITY_CAPABILITY.path, '/insights', '/careers', ...pages.map(page => page.path)];
 }
 
 /* Supply known editorial revision dates rather than the build date. */
 export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod?: string }> {
   return [
+    ...pages.map(page => ({ loc: SITE.origin + page.path, priority: '0.8' })),
     { loc: `${SITE.origin}/`, priority: '1.0' },
-    { loc: `${SITE.origin}/engagements`, priority: '0.9', lastmod: SECURITY_CAPABILITY.updated },
+    { loc: `${SITE.origin}/engagements`, priority: '0.9', lastmod: editorialUpdate },
     { loc: SITE.origin + SECURITY_CAPABILITY.path, priority: '0.8', lastmod: SECURITY_CAPABILITY.updated },
-    { loc: `${SITE.origin}/insights`, priority: '0.8', lastmod: ISSUES[0]?.date },
+    { loc: `${SITE.origin}/insights`, priority: '0.8', lastmod: insightsUpdate },
     { loc: `${SITE.origin}/careers`, priority: '0.7' },
   ];
 }
@@ -352,6 +378,7 @@ export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod
  * /llms-full.txt carries the full wording of the public pages. Both are built from the pages' own content, so they can't drift.
  */
 const PAGES = [
+  ...pages.map(page => [page.title, page.path, page.intro]),
   ['Home', '/', HOME_LEDE],
   ['Engagements', '/engagements', `${APPLICATIONS.title.join(' ')}, shown by industry, plus post-quantum migration services.`],
   [SECURITY_CAPABILITY.service, SECURITY_CAPABILITY.path, SECURITY_CAPABILITY.description],
@@ -411,6 +438,10 @@ export function llmsIndex(): string {
 export function llmsFull(): string {
   return [
     '# Shiftora: full text of the site',
+    ...pages.flatMap(page => [
+      '', '## ' + page.title + ' (' + SITE.origin + page.path + ')', '', page.intro,
+      ...page.sections.flatMap(([heading, body]) => ['', '### ' + heading, '', body]),
+    ]),
     '',
     `> ${SITE.defaultDescription}`,
     '',

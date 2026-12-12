@@ -85,10 +85,10 @@ const checks = [
   [engagements, 'tailored AI systems', 'engagements heading, second line'],
   [engagements, 'How our tailored AI', 'engagements index heading'],
   [engagements, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer">Request appointment', 'booking action'],
-  [insights, '<title>The AI Frontier, Every Week — Shiftora Insights</title>', 'insights title'],
+  [insights, '<title>Engineering Notes &amp; AI Research — Shiftora Insights</title>', 'insights title'],
   [insights, '<meta name="theme-color" content="#090a0a" />', 'insights browser color'],
-  [insights, 'The AI frontier,', 'insights heading'],
-  [insights, 'Written with AI each week from the sources linked.', 'insights disclosure'],
+  [insights, 'Engineering notes', 'insights heading'],
+  [insights, 'Research brief written with AI from the linked sources.', 'insights disclosure'],
   [insights, 'action="https://buttondown.com/api/emails/embed-subscribe/shiftora"', 'newsletter sign-up form'],
   [careers, '<title>Careers for AI, Data and Software Engineers — Shiftora</title>', 'careers title'],
   [careers, '<meta name="theme-color" content="#eeece5" />', 'careers browser color'],
@@ -226,10 +226,10 @@ if ([home, engagements, migration, insights, careers].some((page) => count(page,
 if (count(engagements, /<li class="work-card"/g) !== engagementTitles.length) {
   throw new Error('Verification failed: Engagements must contain exactly eight cards.');
 }
-/* The work is described by industry only. No card may carry a link to a named record. */
+/* The work is described by industry only. Each anonymous case must have its own route. */
 const caseCards = engagements.match(/<li class="work-card"[^]*?<\/li>/g) ?? [];
-if (caseCards.some((card) => /<a\b/.test(card))) {
-  throw new Error('Verification failed: Engagements cards must not link to individual records.');
+if (caseCards.some((card) => !card.includes('href="/engagements/'))) {
+  throw new Error('Verification failed: Engagements cards need individual records.');
 }
 const securityCard = engagements.match(/<li class="work-capability">[^]*?<\/li>/)?.[0] ?? '';
 assertInOrder(securityCard, ['Security engineering', '>New<', securityTitle, 'https://x.com/AnthropicAI/status/2128328091781226844', 'Read Anthropic’s statement on X'], 'security capability and source');
@@ -272,10 +272,23 @@ if (!careersPage || careersPage.url !== 'https://www.shiftora.ai/careers') {
   throw new Error('Verification failed: Careers JSON-LD page is missing or malformed.');
 }
 
-const expectedPaths = ['/', '/engagements', servicePath, '/insights', '/careers'];
+const expectedPaths = ['/', '/engagements', servicePath, '/insights', '/careers',
+  '/contact', '/engineering-and-trust', '/expertise'];
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
-if (locations.length !== expectedPaths.length || expectedPaths.some(path => !locations.includes('https://www.shiftora.ai' + path))) {
-  throw new Error('Verification failed: sitemap routes do not match the five public pages.');
+if (new Set(locations).size !== locations.length || locations.length < 29 ||
+    expectedPaths.some(path => !locations.includes('https://www.shiftora.ai' + path))) {
+  throw new Error('Missing or duplicate public routes.');
+}
+for (const location of locations) {
+  const path = new URL(location).pathname;
+  const html = readFileSync('dist' + path + '/index.html', 'utf8');
+  if (count(html, /<h1\b/g) !== 1 || !html.includes('rel="canonical" href="' + location + '"')) {
+    throw new Error('Invalid heading or canonical for ' + path);
+  }
+  assertJsonLd(html, path);
+  for (const [,link] of html.matchAll(/<a [^>]*href="(\/[^"#?]*)/g)) {
+    if (!locations.includes('https://www.shiftora.ai' + link)) throw new Error('Broken link ' + link);
+  }
 }
 const revisions = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(match => [match[1], match[2]]));
 const serviceGraph = assertJsonLd(migration, 'migration service');
@@ -283,8 +296,8 @@ const servicePage = serviceGraph.find(node => node['@type'] === 'WebPage');
 const service = serviceGraph.find(node => node['@type'] === 'Service');
 if (!servicePage?.dateModified || revisions.size !== 3 ||
     revisions.get(serviceUrl) !== servicePage.dateModified ||
-    revisions.get('https://www.shiftora.ai/engagements') !== servicePage.dateModified ||
-    !insights.includes('id="issue-' + revisions.get('https://www.shiftora.ai/insights') + '"')) {
+    revisions.get('https://www.shiftora.ai/engagements') < servicePage.dateModified ||
+    !insights.includes('"dateModified":"' + revisions.get('https://www.shiftora.ai/insights') + '"')) {
   throw new Error('Verification failed: sitemap dates must match the editorial updates.');
 }
 if (service?.url !== serviceUrl || service.provider?.['@id'] !== 'https://www.shiftora.ai/#organization' ||
@@ -339,4 +352,4 @@ if (logoSize.width !== 512 || logoSize.height !== 512) {
   throw new Error('Verification failed: organization logo must be 512×512.');
 }
 
-console.log('Verified the Shiftora public site: five pages, eight case studies and the post-quantum migration service.');
+console.log('Verified the Shiftora public site: expanded sitemap, eight case studies and the post-quantum migration service.');
