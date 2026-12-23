@@ -13,7 +13,7 @@ export function SiteNav({ active }: { active: SitePage }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <nav className="site-nav" aria-label="Primary navigation">
-      <a className="contact-link" href="/contact">Contact ↗</a>
+      <a className="contact-link" href="/contact">Contact</a>
       <button type="button" aria-expanded={expanded} aria-controls="nav-items" onClick={() => setExpanded(!expanded)}>{expanded ? 'Close' : 'Menu'}</button>
       <div id="nav-items" data-expanded={expanded} onKeyDown={event => {
         if (event.key === 'Escape') {

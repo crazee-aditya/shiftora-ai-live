@@ -46,7 +46,7 @@ export default function GlobeJourney({ engagementsHref }: { engagementsHref: str
         <section className="globe-scene" id="estate-firm" data-scene="about" aria-labelledby="home-about">
           <h2 id="home-about">{HOME_ABOUT.title}</h2>
           <p>{HOME_ABOUT.body}</p>
-          <div className="inline-links"><a href="/engagements/travel-visa-platform">Inside a visa platform ↗</a></div>
+          <div className="inline-links"><a href="/engagements/travel-visa-platform">Inside a visa platform</a></div>
         </section>
 
         <section className="globe-scene globe-scene--firm" data-scene="firm" aria-labelledby="home-firm">
@@ -57,7 +57,7 @@ export default function GlobeJourney({ engagementsHref }: { engagementsHref: str
               <div key={title}><dt>{title}</dt><dd>{body}</dd></div>
             ))}
           </dl>
-          <div className="inline-links"><a href="/expertise">Expertise ↗</a><a href="/engineering-and-trust">Engineering &amp; trust ↗</a></div>
+          <div className="inline-links"><a href="/expertise">Expertise</a><a href="/engineering-and-trust">Engineering &amp; trust</a></div>
         </section>
 
         <section className="globe-scene" data-scene="work" aria-labelledby="home-impact">

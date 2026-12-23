@@ -58,7 +58,7 @@ export default function WorkOverview() {
                       </h3>
                     </div>
                     <div className="work-card__detail" id={`work-detail-${index}`}>
-                      <p>{record.body}<br /><a href={cases[index].path}>Read the case study ↗</a></p>
+                      <p>{record.body}<br /><a href={cases[index].path}>Read the case study</a></p>
                     </div>
                   </li>
                 ))}

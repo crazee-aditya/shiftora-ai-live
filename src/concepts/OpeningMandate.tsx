@@ -48,8 +48,8 @@ export default function OpeningMandate() {
         <div className="opening-intro">
           <p className="opening-mandate__lede">{HOME_LEDE}</p>
           <div className="hero-actions">
-            <a href="/engagements#impact">Explore our work ↗</a>
-            <a href="https://cal.com/shiftora.ai/30min">Book 30 minutes ↗</a>
+            <a href="/engagements#impact">Explore our work</a>
+            <a href="https://cal.com/shiftora.ai/30min">Book 30 minutes</a>
           </div>
         </div>
         <a className="opening-mandate__link" href="#estate-firm">

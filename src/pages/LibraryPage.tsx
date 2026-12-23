@@ -7,7 +7,7 @@ import './library.css';
 export function ReadingList({items, title}: {items: Page[]; title: string}) {
   return <section className="reading-list">
     <h2>{title}</h2>
-    <div>{items.map(item => <a key={item.path} href={item.path}>{item.title}<span aria-hidden="true">↗</span></a>)}</div>
+    <div>{items.map(item => <a key={item.path} href={item.path}>{item.title}</a>)}</div>
   </section>;
 }
 
@@ -42,11 +42,11 @@ function Booking() {
   return <section className="booking">
     <div><h2>Explore AI opportunities with Shiftora</h2>
       <p>In 30 minutes, we’ll look at your current process, where it breaks down and what a focused first pilot could test.</p>
-      <a href={HOME_CONTACT.href} target="_blank" rel="noopener noreferrer">Schedule a conversation ↗</a>
+      <a href={HOME_CONTACT.href} target="_blank" rel="noopener noreferrer">Schedule a conversation</a>
     </div>
     <div><h2>Send a brief</h2>
       <p>Prefer email? Tell us who does the work today, what tools they use and what a better outcome would look like.</p>
-      <a href="mailto:info@shiftora.ai?subject=Project%20brief&body=Current%20process%3A%0A%0ASystems%20involved%3A%0A%0ADesired%20outcome%3A">info@shiftora.ai ↗</a>
+      <a href="mailto:info@shiftora.ai?subject=Project%20brief&body=Current%20process%3A%0A%0ASystems%20involved%3A%0A%0ADesired%20outcome%3A">info@shiftora.ai</a>
     </div>
   </section>;
 }
@@ -72,7 +72,7 @@ export default function LibraryPage({page}: {page: Page}) {
         </header>
         {page === expertise && <>
           <ReadingList items={capabilities} title="Capabilities" />
-          <div className="inline-links"><a href={SECURITY_CAPABILITY.path}>Post-quantum cryptography migration ↗</a><a href={trust.path}>Engineering & trust ↗</a></div>
+          <div className="inline-links"><a href={SECURITY_CAPABILITY.path}>Post-quantum cryptography migration</a><a href={trust.path}>Engineering & trust</a></div>
         </>}
         {page.sections.map(([heading, body]) => <section key={heading} className="journal-section">
           <h2>{heading}</h2><p>{body}</p>
@@ -81,7 +81,7 @@ export default function LibraryPage({page}: {page: Page}) {
         {page === trust && <AnalyticsChoice />}
         {page === contact ? <Booking /> : <div className="journal-close">
           <h2>What would you like to change?</h2>
-          <div className="inline-links"><a href="/contact">Discuss a project ↗</a><a href={HOME_CONTACT.href}>Book 30 minutes ↗</a></div>
+          <div className="inline-links"><a href="/contact">Discuss a project</a><a href={HOME_CONTACT.href}>Book 30 minutes</a></div>
         </div>}
       </article>
     </main>
