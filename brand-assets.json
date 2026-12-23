@@ -3,17 +3,18 @@
   "generator": {
     "command": "npm run brand:build-assets",
     "script": "scripts/build-brand-assets.mjs",
-    "scriptDigest": "7416793d7fb3f56384817abdba24457b5325e9f601fcbec00ea24479f2e1bdc2",
+    "scriptDigest": "298a2a7e3d24a75093b34d3142f07279676476c0531edf007eed26396fa4c37e",
     "renderer": "sharp",
     "rendererVersion": "0.35.6"
   },
   "sources": {
     "scripts/og-image.svg": "eda2ee38227d318dad2dbd0e9f6b6cc7992906798f5d8c3a91f3ba8ed75ec517",
     "scripts/logo-512.svg": "0b8f399412d4507e2d3d2ecd6f89efc73a7aa58a6f2765d65538c8e3660a31c8",
-    "public/favicon.svg": "ecb0b60a82274f8c90de732c5aa4a9b1beafbcd515ed89587f0c7c2bbb844afe"
+    "public/favicon.svg": "4c32eee1aae56b44cdf6ea69456a87c35d3ba5ec0d1d6eee1baad1ff19637a1e"
   },
   "outputs": {
     "public/og-image.png": "37d230f59edc2c51c9454dcb10a76d0f28552c3d0ebd6aeab0074b355de8dd9d",
-    "public/logo-512.png": "9e5f48e2b390424f23cd07b4cda9e8bee3088b998bf378db5fca161f8cd0bc94"
+    "public/logo-512.png": "9e5f48e2b390424f23cd07b4cda9e8bee3088b998bf378db5fca161f8cd0bc94",
+    "public/favicon.ico": "4ed7f416563b11de014594ca76d98b9fb4628981ba8aa19cd7ce71b9927d9dea"
   }
 }

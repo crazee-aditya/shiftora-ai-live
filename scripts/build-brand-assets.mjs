@@ -32,6 +32,30 @@ for (const asset of outputs) {
     .toFile(asset.output);
 }
 
+/* An .ico is a short directory followed by ordinary PNGs. */
+async function writeIcon(source, output, sizes) {
+  const images = await Promise.all(sizes.map((size) =>
+    sharp(readFileSync(source), { density: 72 * 12 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer()));
+  const directory = Buffer.alloc(6 + 16 * sizes.length);
+  directory.writeUInt16LE(1, 2);
+  directory.writeUInt16LE(sizes.length, 4);
+  let offset = directory.length;
+  images.forEach((image, index) => {
+    const entry = 6 + 16 * index;
+    directory.writeUInt8(sizes[index], entry);
+    directory.writeUInt8(sizes[index], entry + 1);
+    directory.writeUInt16LE(1, entry + 4);
+    directory.writeUInt16LE(32, entry + 6);
+    directory.writeUInt32LE(image.length, entry + 8);
+    directory.writeUInt32LE(offset, entry + 12);
+    offset += image.length;
+  });
+  writeFileSync(output, Buffer.concat([directory, ...images]));
+}
+
+const icon = { source: 'public/favicon.svg', output: 'public/favicon.ico' };
+await writeIcon(icon.source, icon.output, [16, 32, 48]);
+
 function digest(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
@@ -47,7 +71,7 @@ const manifest = {
     rendererVersion: sharpPackage.version,
   },
   sources: Object.fromEntries(sources.map((path) => [path, digest(path)])),
-  outputs: Object.fromEntries(outputs.map(({ output }) => [output, digest(output)])),
+  outputs: Object.fromEntries([...outputs, icon].map(({ output }) => [output, digest(output)])),
 };
 
 writeFileSync('brand-assets.json', `${JSON.stringify(manifest, null, 2)}\n`);

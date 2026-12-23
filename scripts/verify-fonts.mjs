@@ -53,6 +53,7 @@ if (!existsSync(assetManifestPath)) {
       'public/favicon.svg',
       'public/og-image.png',
       'public/logo-512.png',
+      'public/favicon.ico',
     ];
     for (const path of expectedPaths) {
       const expected = manifest.sources?.[path] ?? manifest.outputs?.[path];
