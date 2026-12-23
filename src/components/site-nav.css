@@ -32,3 +32,6 @@ html { scroll-padding-top: 110px; }
   .site-nav #nav-items a { justify-content: flex-start; min-height: 52px; border-bottom: 1px solid #ffffff40; }
   html { scroll-padding-top: 90px; }
 }
+
+/* Over a dark section the header is dark too. */
+body .estate-page > .estate-header[data-ground=night] { --estate-line: rgba(241,239,231,.24); color: #f1efe7; background: #090a0a; }

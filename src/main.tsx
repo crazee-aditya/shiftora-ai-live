@@ -4,6 +4,9 @@ import App from './App';
 import './index.css';
 import { observeTraffic } from './traffic';
 
+/* Tells the stylesheet that pictures drawn by script are on their way. */
+document.documentElement.dataset.script = 'on';
+
 const container = document.getElementById('root')!;
 const app = (
   <React.StrictMode>

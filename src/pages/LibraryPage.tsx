@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SiteNav } from '../components/SiteNav';
+import { useHeaderGround } from '../components/useHeaderGround';
 import { HOME_CONTACT, SECURITY_CAPABILITY } from '../content';
 import { cases, notes, capabilities, contact, expertise, trust, type Page } from '../library';
+import { CaseOpening } from './CaseOpening';
 import './library.css';
 
 export function ReadingList({items, title}: {items: Page[]; title: string}) {
@@ -56,20 +58,22 @@ export default function LibraryPage({page}: {page: Page}) {
   const isNote = notes.includes(page);
   const parent = isCase ? '/engagements' : isNote ? '/insights' : capabilities.includes(page) ? '/expertise' : '/';
   const parentLabel = isCase ? 'Engagements' : isNote ? 'Insights' : parent === '/' ? 'Shiftora' : 'Expertise';
-  return <div className="estate-page journal">
+  const header = useRef<HTMLElement>(null);
+  useHeaderGround(header);
+  return <div className={isCase ? 'estate-page journal journal--case' : 'estate-page journal'}>
     <a className="estate-skip" href="#main-content">Skip to content</a>
-    <header className="estate-header">
+    <header ref={header} className="estate-header" data-ground={isCase ? 'night' : 'paper'}>
       <a className="estate-wordmark" href="/" aria-label="Shiftora home">shiftora</a>
       <SiteNav active={isCase ? 'engagements' : isNote ? 'insights' : 'none'} />
     </header>
     <main id="main-content" tabIndex={-1}>
       <article>
-        <header className="journal-intro">
+        {isCase ? <CaseOpening page={page} /> : <header className="journal-intro">
           <div><a href={parent}>{parentLabel}</a> / {page.category}</div>
           <h1>{page.title}</h1>
           <p>{page.intro}</p>
-          {page.photo && <img src={'/photos/' + page.photo + '.webp'} alt="" />}
-        </header>
+        </header>}
+        <div className="journal-body" data-ground="paper">
         {page === expertise && <>
           <ReadingList items={capabilities} title="Capabilities" />
           <div className="inline-links"><a href={SECURITY_CAPABILITY.path}>Post-quantum cryptography migration</a><a href={trust.path}>Engineering & trust</a></div>
@@ -83,6 +87,7 @@ export default function LibraryPage({page}: {page: Page}) {
           <h2>What would you like to change?</h2>
           <div className="inline-links"><a href="/contact">Discuss a project</a><a href={HOME_CONTACT.href}>Book 30 minutes</a></div>
         </div>}
+        </div>
       </article>
     </main>
     <footer className="estate-footer">

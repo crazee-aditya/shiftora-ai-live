@@ -61,6 +61,8 @@ const mimeTypes = new Map([
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://local').pathname);
+    /* Visit counting has its own server and its own check. */
+    if (pathname === '/events') return void response.writeHead(204).end();
     const routePath = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
     const firstCandidate = resolve(distRoot, `.${routePath}`);
     const candidates = extname(firstCandidate)
@@ -234,6 +236,7 @@ try {
   const cases = [
     ...['/contact', '/engagements/travel-visa-platform', '/expertise', '/insights', '/engineering-and-trust', '/insights/agent-recovery'].flatMap(route =>
       [390, 1440].map(width => ({ route, width, height: width === 390 ? 844 : 1000, screenshot: route.slice(1).replaceAll('/', '-') + '-' + width + '.png' }))),
+    ...[320, 859, 861, 1099, 1101, 1920].map(width => ({ route: '/engagements/logistics-review', width, height: 900 })),
     ...[359, 360, 480, 481, 700, 701, 760, 761, 800, 801].map(width => ({ route: '/', width, height: 844 })),
     { route: '/', width: 320, height: 844, screenshot: 'home-320.png' },
     { route: '/engagements', width: 320, height: 844, screenshot: 'engagements-320.png' },
@@ -377,7 +380,7 @@ try {
           const mandatesHeroHeadroom = mandatesHeroHeading
             ? mandatesHeroWidth - mandatesHeroRange.getBoundingClientRect().width
             : 0;
-          const arrowAlignmentOffsets = [...document.querySelectorAll('.brand-header__next .directional-arrow, .brand-footer .directional-arrow, .estate-header nav .directional-arrow, .estate-footer .directional-arrow, .mandates-close .directional-arrow, .not-found-page__main .directional-arrow')].map((arrow) => {
+          const arrowAlignmentOffsets = [...document.querySelectorAll('.brand-header__next .directional-arrow, .brand-footer .directional-arrow, .estate-header nav .directional-arrow, .estate-footer .directional-arrow, .end-slide .directional-arrow, .mandates-close .directional-arrow, .not-found-page__main .directional-arrow')].map((arrow) => {
             const link = arrow.closest('a');
             if (!link) return Number.POSITIVE_INFINITY;
             const arrowRect = arrow.getBoundingClientRect();
@@ -592,5 +595,5 @@ try {
   socket.close();
   chrome.kill('SIGTERM');
   await new Promise((resolveClose) => server.close(resolveClose));
-  await rm(profilePath, { recursive: true, force: true });
+  await rm(profilePath, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

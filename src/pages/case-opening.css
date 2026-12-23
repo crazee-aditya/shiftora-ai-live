@@ -1,0 +1,44 @@
+.case-opening {
+  position: relative;
+  min-height: min(calc(86svh - 108px), 46rem);
+  overflow: hidden;
+  isolation: isolate;
+  color: #f1efe7;
+  background: #090a0a;
+  color-scheme: dark;
+}
+
+/* The words keep clear of the longest line. */
+.case-opening__copy { width: 44%; padding: clamp(2rem, 6.5vh, 4.75rem) 0 clamp(2.5rem, 7vh, 4.5rem) var(--estate-gutter); }
+
+.case-opening__trail { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6em; margin-bottom: clamp(.75rem, 2.2vh, 1.5rem); color: #a9a79f; font-size: 1rem; letter-spacing: -.01em; }
+.journal .case-opening__trail a { min-width: 2.75rem; color: #f1efe7; font-weight: 500; }
+
+.journal .case-opening h1 { max-width: 12.5ch; margin: 0; font-size: min(clamp(2.5rem, 1.35rem + 3.6vw, 5.75rem), 12.5vw); line-height: .99; letter-spacing: -.04em; }
+
+.case-opening__copy p { max-width: 31em; margin: clamp(1.4rem, 3.4vh, 2.25rem) 0 0; font-size: clamp(1.19rem, 1.02rem + .5vw, 1.55rem); line-height: 1.36; letter-spacing: -.018em; text-wrap: balance; }
+
+.case-opening__picture { position: absolute; inset: 0 0 0 44%; z-index: -1; }
+
+/* The photo shows until its lines are ready to replace it, and stays where they can't be drawn at all. */
+.engraving { position: absolute; inset: 0; overflow: hidden; }
+.engraving canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.engraving__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
+.engraving[data-lines=off] .engraving__photo { visibility: visible; }
+@media (scripting: none) { .engraving__photo { visibility: visible; } }
+/* If the script hasn't arrived by now, the photo stops waiting for it. */
+:root:not([data-script]) .engraving__photo { animation: photo-appear 0s 6s forwards !important; }
+@keyframes photo-appear { to { visibility: visible; } }
+
+@media (max-width: 68.75em) {
+  .case-opening__copy { width: 51%; }
+  .case-opening__picture { left: 51%; }
+}
+
+@media (max-width: 53.75em) {
+  .case-opening { display: flex; flex-direction: column; min-height: 0; }
+  .case-opening__copy { width: auto; padding-right: var(--estate-gutter); padding-bottom: 1.9rem; }
+  .journal .case-opening h1 { font-size: clamp(min(2.5rem, 11vw), 11vw, 4.5rem); }
+  .case-opening__copy p { margin-top: 1.15rem; text-wrap: pretty; }
+  .case-opening__picture { position: relative; inset: auto; flex: none; height: clamp(12rem, 56vw, 26rem); }
+}

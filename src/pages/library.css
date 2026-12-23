@@ -5,7 +5,6 @@
 .journal a, .reading-list a, .inline-links a, .work-card__detail a { display: inline-flex; min-height: 46px; align-items: center; }
 .journal h1 { max-width: 18ch; margin: 4vw 0; font-size: clamp(42px, 7vw, 108px); line-height: .99; font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
 .journal-intro > p { max-width: 45ch; margin: 32px 0 0 auto; font-size: clamp(21px, 2.1vw, 34px); line-height: 1.29; letter-spacing: -.026em; }
-.journal-intro img { width: 100%; height: clamp(230px, 32vw, 510px); object-fit: cover; margin-top: 56px; filter: grayscale(1); }
 .journal-section, .reading-list, .booking, .journal-close {
   display: grid; gap: clamp(22px, 5vw, 96px); grid-template-columns: 2fr 3fr;
   padding: clamp(36px, 5vw, 86px) 0; border-top: 1px solid var(--estate-line, currentColor);
@@ -25,9 +24,13 @@
   .journal h1 { margin: 36px 0; overflow-wrap: anywhere; }
   .journal .estate-footer { display: flex; flex-wrap: wrap; gap: 10px 20px; }
   .journal .estate-footer a { display: inline-flex; min-width: 48px; }
-  .journal-intro img { margin-top: 32px; }
 }
 
 
 .measure-choice { display: flex; align-items: center; gap: 12px; min-height: 50px; margin-top: 12px; }
 .measure-choice input { width: 20px; height: 20px; accent-color: #22574c; }
+
+/* Case studies open edge to edge, and what follows lines up with their words. */
+.journal--case main { width: 100%; }
+.journal--case .journal-body { padding-inline: var(--estate-gutter); }
+.journal--case .journal-section:first-child { border-top: 0; }

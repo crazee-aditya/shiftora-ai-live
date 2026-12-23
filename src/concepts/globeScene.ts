@@ -36,7 +36,6 @@ const WIDE: State[] = [
   /* firm    */ state({ x: .48, s: .7, look: .42 }),
   /* work    */ state({ x: .46, s: .72 }),
   /* partner */ state({ x: -.5, y: -.75, s: 1.15, grat: .1, dusk: 0, rim: 0 }),
-  /* contact */ state({ x: .51, y: -.06, s: .63, grat: .08, dusk: .14, rim: .08 }),
 ];
 /*
  * On small screens the canvas scrolls with the page. The globe sits where globe-journey.css puts the poster:
@@ -634,7 +633,7 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
   const pointer = { x: 0, y: 0, easedX: 0, easedY: 0 };
   /* Register the camera against the actual poster bounds on both layouts. */
   const poster = holder.querySelector<HTMLElement>('.globe-stage__poster');
-  const place = { x: 0, y: 0, unit: 1, end: false, stale: true };
+  const place = { x: 0, y: 0, unit: 1, stale: true };
   const measure = () => {
     place.stale = false;
     const box = holder.getBoundingClientRect();
@@ -680,8 +679,8 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
     const waterLift = phase(lift, .32, .91);
     const coreLight = phase(lift, .34, .83);
     if (small) {
-      /* Reach night before the cutaway, then return to daylight at the close. */
-      now.dusk = still ? 0 : smooth(Math.min(1, current / .2)) * (1 - smooth(Math.min(1, Math.max(0, (current - 4.15) / .7))));
+      /* Reach night before the cutaway. */
+      now.dusk = still ? 0 : smooth(Math.min(1, current / .2));
       now.rim = now.dusk * .4;
       now.grat *= 1 - now.dusk;
     }
@@ -711,7 +710,7 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
     if (small) {
       const lowerReach = (R.land + (R.air - R.land) * airLift + airOffset) * scale;
       const lowestCenter = -halfHeight + lowerReach + .06 * halfHeight * framing;
-      root.position.set(place.x, place.end ? place.y : Math.max(place.y, lowestCenter), 0);
+      root.position.set(place.x, Math.max(place.y, lowestCenter), 0);
     } else root.position.set(now.x * halfWidth * (1 - opening) + place.x * opening, now.y * halfHeight * (1 - opening) + place.y * opening, 0);
     root.scale.setScalar(scale);
     halo.quaternion.copy(root.quaternion).invert();
@@ -779,11 +778,7 @@ export async function createGlobe(holder: HTMLElement): Promise<StageScene> {
   resize();
   /* Prepare the solid planet in the background, so the first scroll stays smooth. */
   const stage: StageScene = {
-    setProgress(progress) {
-      target = progress;
-      /* Past the opening the canvas moves to the end of the page (useStage sets data-part), so its poster does too. */
-      if (place.end !== progress > 1.05) { place.end = progress > 1.05; place.stale = true; }
-    },
+    setProgress(progress) { target = progress; },
     setPointer(x, y) { pointer.x = x; pointer.y = y; },
     setRunning(value) { running = value; update(); },
     setStill(value) { still = value; update(); },

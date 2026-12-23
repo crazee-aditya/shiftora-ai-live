@@ -77,7 +77,7 @@ const checks = [
   [home, 'href="/engagements"', 'engagements navigation'],
   [home, 'href="/insights"', 'insights navigation'],
   [home, 'href="/careers"', 'careers navigation'],
-  [home, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer">Request appointment', 'booking action'],
+  [home, 'href="https://cal.com/shiftora.ai/30min" target="_blank" rel="noopener noreferrer"><span>Book 30 minutes</span>', 'booking action'],
   [home, 'src="/orbit/daylight.webp"', 'first frame of the globe, visible before JavaScript starts'],
   [engagements, '<title>The Impact of Our Tailored AI Systems — Shiftora Engagements</title>', 'engagements title'],
   [engagements, '<meta name="theme-color" content="#090a0a" />', 'engagements browser color'],
@@ -108,8 +108,8 @@ for (const [document, phrase, label] of checks) {
   }
 }
 
-if (count(home, /data-scene="/g) !== 6) {
-  throw new Error('Verification failed: the home page must contain exactly six passages for the globe to follow.');
+if (count(home, /data-scene="/g) !== 5) {
+  throw new Error('Verification failed: the home page must contain exactly five passages for the globe to follow.');
 }
 
 if (visibleHome.includes('View engagements')) {

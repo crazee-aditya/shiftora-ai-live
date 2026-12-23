@@ -51,7 +51,6 @@ export function useStage<T extends StageScene>(
     const holder = stage.current;
     if (!root || !holder) return;
     if (!load) {
-      holder.dataset.part = 'start';
       root.style.setProperty('--stage-progress', '0');
       return;
     }
@@ -89,8 +88,6 @@ export function useStage<T extends StageScene>(
       const progress = reduced.matches ? 0 : position();
       active.current?.setProgress(progress);
       root.style.setProperty('--stage-progress', progress.toFixed(4));
-      /* Lets a stage that scrolls with the page move from its opening to its closing place. */
-      holder.dataset.part = progress > 1.05 ? 'end' : 'start';
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
     const sync = () => {

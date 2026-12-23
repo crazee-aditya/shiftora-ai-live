@@ -34,7 +34,6 @@
 .globe-scene--firm dd{margin:0;color:#3d3d37;font-size:clamp(15px,1.05vw,18px);line-height:1.36}
 /* The invitation arrives alongside the cutaway, within the same scroll. */
 .globe-scene[data-scene=work]{min-height:64svh;padding-block:clamp(40px,6svh,72px)}
-main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background:#eeece5}
 .globe-journey :is(h2,h3){margin:0;font-weight:500;letter-spacing:-.045em;line-height:1;text-wrap:balance}
 .globe-scene h2{max-width:13ch;font-size:clamp(40px,min(4.7vw,9svh),84px)}
 .globe-scene p{max-width:30ch;margin:clamp(22px,3.4svh,36px) 0 0;font-size:clamp(19px,1.6vw,27px);line-height:1.28;letter-spacing:-.02em;text-wrap:balance}
@@ -45,11 +44,6 @@ main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background
 .globe-action .directional-arrow{width:.8em;height:.8em;fill:currentColor;transition:transform 180ms ease}
 .globe-action:hover .directional-arrow{transform:translate(3px,-3px)}
 
-.globe-contact{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:100svh;padding:90px var(--estate-gutter)}
-.globe-contact h2{max-width:11ch;font-size:clamp(46px,min(6.8vw,13svh),122px);letter-spacing:-.052em}
-.globe-contact a{display:inline-flex;align-items:center;gap:34px;min-height:56px;margin-top:clamp(30px,5svh,52px);border-bottom:1px solid currentColor;font-size:clamp(19px,1.6vw,26px);letter-spacing:-.02em}
-.globe-contact .directional-arrow{width:.8em;height:.8em;transition:transform 180ms ease}
-.globe-contact a:hover .directional-arrow{transform:translate(3px,-3px)}
 
 @media(max-width:800px){.globe-journey{--globe-header:90px}}
 @media(max-width:480px){.globe-journey{--globe-header:84px}}
@@ -70,9 +64,6 @@ main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background
   .globe-scene,.globe-scene[data-scene=work]{width:100%;min-height:0;margin-top:0;padding:72px var(--estate-gutter)}
   .globe-scene h2{font-size:clamp(36px,min(10vw,6.4svh),68px)}
   .globe-scene p{margin-top:18px;font-size:clamp(17px,4.7vw,25px)}
-  .globe-stage[data-part=end]{inset:auto 0 0;height:122svh}
-  .globe-stage[data-part=end] .globe-stage__frame { top:72%; left:50%; }
-  .globe-contact{justify-content:flex-start;min-height:100svh;padding-block:72px 62svh}
 }
 @media(max-width:480px){.globe-scene--firm dl>div{grid-template-columns:1fr}}
 /* In the static version the portrait belongs to the hero and scrolls away with it. */
@@ -82,7 +73,5 @@ main:has(.globe-journey) + .estate-footer{position:relative;z-index:2;background
   .globe-stage{position:absolute;inset:calc(-1*var(--globe-header)) 0 auto;margin:0}
   .globe-stage__poster,.globe-stage canvas{transition:none}
   .globe-scene,.globe-scene[data-scene=work]{width:100%;min-height:0;margin-top:0}
-  .globe-contact{min-height:70svh;padding-block:90px}
 }
 .globe-scene--firm dt { color: #193641; }
-.globe-contact a { color: #284450; }

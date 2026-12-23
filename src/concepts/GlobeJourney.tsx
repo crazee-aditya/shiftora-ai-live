@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { DirectionalArrow } from '../components/DirectionalArrow';
-import { HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT } from '../content';
+import { HOME_ABOUT, HOME_FIRM, HOME_IMPACT } from '../content';
 import PartnerSection from './PartnerSection';
 import OpeningMandate from './OpeningMandate';
 import { useReducedMotion, useStage } from './useStage';
@@ -66,12 +66,6 @@ export default function GlobeJourney({ engagementsHref }: { engagementsHref: str
         </section>
 
         <PartnerSection />
-
-        <section className="globe-contact" data-scene="contact" aria-labelledby="home-contact">
-          <h2 id="home-contact">{HOME_CONTACT.title}</h2>
-          <a href="/contact">Send a project brief<DirectionalArrow /></a>
-          <a href={HOME_CONTACT.href} target="_blank" rel="noopener noreferrer">{HOME_CONTACT.action}<DirectionalArrow /></a>
-        </section>
       </div>
     </div>
   );
