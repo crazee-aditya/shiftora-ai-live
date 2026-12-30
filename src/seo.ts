@@ -1,5 +1,5 @@
 import {
-  APPLICATIONS, APPLICATION_RECORDS, CAREERS_PEOPLE, HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT, HOME_LEDE, INSIGHTS, PARTNER, SECURITY_CAPABILITY,
+  APPLICATIONS, APPLICATION_RECORDS, CAREERS_PEOPLE, HOME_ABOUT, HOME_CONTACT, HOME_FIRM, HOME_IMPACT, HOME_LEDE, INSIGHTS, PARTNER, PRESS, SECURITY_CAPABILITY,
 } from './content';
 import { pages, cases, notes, capabilities } from './library';
 import { ISSUES } from './pages/insights';
@@ -297,6 +297,58 @@ export function getRouteMeta(route: string): RouteMeta {
     };
   }
 
+  if (path === PRESS.path) {
+    const description =
+      'Press coverage of Shiftora, led by Times of India and Khaleej Times. Original reporting, secondary reports and copies are labeled and linked to their sources.';
+    const canonical = SITE.origin + PRESS.path;
+    const items = [...PRESS.lead, ...PRESS.more.items];
+    const id = (outlet: string) => `${canonical}#${outlet.toLowerCase().replace(/ /g, '-')}`;
+    return {
+      title: 'Shiftora in the Press — News Coverage and Sources',
+      description,
+      canonical,
+      ogType: 'website',
+      themeColor: '#090a0a',
+      jsonLd: [
+        ...organizationGraph(),
+        {
+          '@type': 'CollectionPage',
+          '@id': `${canonical}#page`,
+          name: PRESS.title,
+          description,
+          url: canonical,
+          isPartOf: { '@id': `${SITE.origin}/#website` },
+          about: { '@id': `${SITE.origin}/#organization` },
+          dateModified: PRESS.updated,
+          inLanguage: 'en',
+          /*
+           * What each piece is, who published it and what the copies are based on. The page itself carries the links. Some of
+           * the outlets' headlines and addresses mention the founder's age, so neither is repeated here.
+           */
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: items.map((item, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              item: {
+                '@type': item.kind === 'LinkedIn post' ? 'SocialMediaPosting' : 'NewsArticle',
+                '@id': id(item.outlet),
+                name: item.title,
+                genre: item.kind,
+                datePublished: item.date,
+                ...('byline' in item && { author: { '@type': 'Person', name: item.byline } }),
+                publisher: { '@type': 'Organization', name: item.outlet },
+                about: { '@id': `${SITE.origin}/#organization` },
+                ...(/(?:citing|copy of the) Khaleej Times/.test(item.kind) && { isBasedOn: { '@id': id('Khaleej Times') } }),
+              },
+            })),
+          },
+        },
+        crumbs(['Shiftora', '/'], ['Press', PRESS.path]),
+      ],
+    };
+  }
+
   return {
     title: SITE.defaultTitle,
     description: SITE.defaultDescription,
@@ -358,7 +410,7 @@ export function renderHead(meta: RouteMeta): string {
 }
 
 export function allRoutes(): string[] {
-  return ['/', '/engagements', SECURITY_CAPABILITY.path, '/insights', '/careers', ...pages.map(page => page.path)];
+  return ['/', '/engagements', SECURITY_CAPABILITY.path, '/insights', '/careers', PRESS.path, ...pages.map(page => page.path)];
 }
 
 /* Supply known editorial revision dates rather than the build date. */
@@ -370,6 +422,7 @@ export function sitemapEntries(): Array<{ loc: string; priority: string; lastmod
     { loc: SITE.origin + SECURITY_CAPABILITY.path, priority: '0.8', lastmod: SECURITY_CAPABILITY.updated },
     { loc: `${SITE.origin}/insights`, priority: '0.8', lastmod: insightsUpdate },
     { loc: `${SITE.origin}/careers`, priority: '0.7' },
+    { loc: SITE.origin + PRESS.path, priority: '0.5', lastmod: PRESS.updated },
   ];
 }
 
@@ -384,6 +437,7 @@ const PAGES = [
   [SECURITY_CAPABILITY.service, SECURITY_CAPABILITY.path, SECURITY_CAPABILITY.description],
   ['Insights', '/insights', `${INSIGHTS.body} ${INSIGHTS.note}`],
   ['Careers', '/careers', CAREERS_PEOPLE.lead],
+  ['Press', PRESS.path, PRESS.body],
 ] as const;
 
 const list = (items: readonly { title: string; body: string }[]) => items.map(({ title, body }) => `- **${title}:** ${body}`).join('\n');
@@ -510,6 +564,18 @@ export function llmsFull(): string {
     list(CAREERS_PEOPLE.roles),
     '',
     `**${CAREERS_PEOPLE.apply.title}.** ${CAREERS_PEOPLE.apply.body} Send it to ${SITE.email}.`,
+    '',
+    `## ${PRESS.title} (${SITE.origin}${PRESS.path})`,
+    '',
+    PRESS.body,
+    '',
+    ...PRESS.lead.map(item => `- **${item.outlet}**, ${item.date}${'byline' in item ? `, by ${item.byline}` : ''}: ${item.title}. ${item.kind}. ${item.note}`),
+    '',
+    `### ${PRESS.more.title}`,
+    '',
+    PRESS.more.body,
+    '',
+    ...PRESS.more.items.map(item => `- **${item.outlet}**, ${item.date}: ${item.title}. ${item.kind}.`),
     '',
     contact(),
     '',

@@ -3,9 +3,10 @@ import { pages } from './library';
 import EstateConcept from './concepts/EstateConcept';
 import WorkOverview from './concepts/WorkOverview';
 import PostQuantumMigration from './pages/PostQuantumMigration';
-import { SECURITY_CAPABILITY } from './content';
+import { PRESS, SECURITY_CAPABILITY } from './content';
 import CareersPage from './pages/CareersPage';
 import InsightsPage from './pages/InsightsPage';
+import PressPage from './pages/PressPage';
 import NotFound from './pages/NotFound';
 
 function resolvePath(route?: string): string {
@@ -22,6 +23,7 @@ export default function App({ route }: { route?: string }) {
   if (path === SECURITY_CAPABILITY.path) return <PostQuantumMigration />;
   if (path === '/insights') return <InsightsPage />;
   if (path === '/careers') return <CareersPage concept="estate" basePath="" />;
+  if (path === PRESS.path) return <PressPage />;
   const page = pages.find(entry => entry.path === path);
   if (page) return <LibraryPage page={page} />;
   return <NotFound />;

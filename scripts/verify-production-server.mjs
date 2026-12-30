@@ -82,6 +82,8 @@ try {
   const migrationText = await migration.text();
   const careers = await fetch(`${baseUrl}/careers`);
   const careersText = await careers.text();
+  const press = await fetch(`${baseUrl}/press`);
+  const pressText = await press.text();
   const notFound = await fetch(`${baseUrl}/not-a-page`);
   const notFoundText = await notFound.text();
   const retiredResponses = await Promise.all(
@@ -93,6 +95,7 @@ try {
     ['engagements', engagements, 200, engagementsText, 'One platform powering visas across borders'],
     ['migration', migration, 200, migrationText, '<h1>Post-quantum cryptography migration</h1>'],
     ['careers', careers, 200, careersText, 'Email to apply'],
+    ['press', press, 200, pressText, '<h1>Shiftora in the press</h1>'],
     ['404', notFound, 404, notFoundText, 'This page does not exist.'],
   ]) {
     if (response.status !== expectedStatus) {
@@ -155,6 +158,12 @@ try {
     throw new Error(`careers trailing-slash redirect returned ${careersRedirect.status}; expected 301.`);
   }
   assertCommonHeaders(careersRedirect);
+
+  const pressRedirect = await fetch(`${baseUrl}/press/`, { redirect: 'manual' });
+  if (pressRedirect.status !== 301) {
+    throw new Error(`press trailing-slash redirect returned ${pressRedirect.status}; expected 301.`);
+  }
+  assertCommonHeaders(pressRedirect);
 
   const malformed = await fetch(`${baseUrl}/%E0%A4%A`, { redirect: 'manual' });
   if (malformed.status !== 400 || (await malformed.text()) !== 'Bad Request') {

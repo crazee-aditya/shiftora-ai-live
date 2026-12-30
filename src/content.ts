@@ -187,6 +187,102 @@ export const INSIGHTS = {
   },
 } as const;
 
+/*
+ * Published coverage, checked at the source on `updated`. Bylines and dates are the outlets' own.
+ * The Times of India refuses automated visits, so its headline and date come from Google News, its text from a
+ * republished copy, and no byline is given.
+ * The site never mentions the founder's age. Most of the published headlines do, so `title` describes each piece in our
+ * own words instead. Never present it as the outlet's headline. Prefer an address that leaves the age out where one works.
+ * `kind` says plainly what each page is. Only reporting an outlet did itself may be called original.
+ * The page is indexed, but the home page, navigation and footers don't link to it.
+ */
+export interface PressItem {
+  outlet: string;
+  title: string;
+  href: string;
+  /** The date the outlet shows. */
+  date: string;
+  kind: string;
+}
+
+export const PRESS = {
+  path: '/press',
+  updated: '2026-12-30',
+  title: 'Shiftora in the press',
+  body: 'Articles about Shiftora, described in our own words and linked to the source. Each piece is labeled as original, secondary or a copy.',
+  lead: [
+    {
+      outlet: 'Times of India',
+      title: 'How Shiftora moved from mapping restaurants to automating business operations',
+      href: 'https://timesofindia.indiatimes.com/articleshow/137137840.cms',
+      date: '2026-12-29',
+      kind: 'Report citing Khaleej Times',
+      note: 'A report on how the company began, its client work and its team. It draws on the Khaleej Times report and credits it throughout.',
+    },
+    {
+      outlet: 'Khaleej Times',
+      title: 'How Shreshth Daga moved from Mumbai to Dubai and started Shiftora',
+      href: 'https://www.khaleejtimes.com/uae/uae-shreshth-daga-teenager-ai-business',
+      date: '2026-12-28',
+      kind: 'Original reporting',
+      byline: 'Haneen Dajani',
+      note: 'A profile of the founder and Shiftora’s first projects, with comment from a client.',
+    },
+  ] satisfies (PressItem & { byline?: string; note: string })[],
+  more: {
+    title: 'More coverage',
+    body: 'Each entry says whether it is an article, a copy, a summary or a post.',
+    items: [
+      {
+        outlet: 'Education Times',
+        title: 'From first business ideas to building AI systems at Shiftora',
+        href: 'https://www.educationtimes.com/articleshow/137135507.cms',
+        date: '2026-12-29',
+        kind: 'Article by Sajid Raza. Its quotes also appear in Khaleej Times',
+      },
+      {
+        outlet: 'MENAFN',
+        title: 'The Khaleej Times profile of Shiftora and its founder, republished',
+        href: 'https://menafn.com/1112173786/Mumbai-To-Dubai-At-17-Teen-Builds-AI-Business-Serving-Major-Companies',
+        date: '2026-12-28',
+        kind: 'Syndicated copy of the Khaleej Times article',
+      },
+      {
+        outlet: 'Nakoda News',
+        title: 'A report on Shiftora, its founder and its clients',
+        href: 'https://news.nakoda.ai/article/dubai-teen-founder-shreshth-daga-shiftora-ai-startup',
+        date: '2026-12-29',
+        kind: 'Secondary report citing Khaleej Times',
+      },
+      {
+        outlet: 'Emirates Spots',
+        title: 'A report on the AI tools Shiftora builds for companies abroad',
+        href: 'https://emiratesspots.com/tech/uae-ai-news-teen-founder-shiftora-dubai/',
+        date: '2026-12-28',
+        kind: 'Secondary report citing Khaleej Times',
+      },
+      {
+        outlet: 'MENA Standard',
+        title: 'A summary of Shiftora’s business and client work',
+        href: 'https://menastandard.com/article/shiftora-solutions-logs-75-000-ai-services-revenue-dubai-base',
+        date: '2026-12-28',
+        kind: 'AI-assisted summary citing Khaleej Times',
+      },
+      {
+        outlet: 'Business Octagon',
+        title: 'A post about two founders and their AI startups, Shiftora among them',
+        href: 'https://www.linkedin.com/feed/update/urn:li:activity:7543635534410313728/',
+        date: '2026-12-29',
+        kind: 'LinkedIn post',
+      },
+    ] satisfies PressItem[],
+  },
+  contact: {
+    title: 'Press inquiries',
+    body: 'For interviews, fact checks or corrections, write to us.',
+  },
+} as const;
+
 export const HOME_CONTACT = {
   title: 'Tell us how your business works.',
   action: 'Request appointment',

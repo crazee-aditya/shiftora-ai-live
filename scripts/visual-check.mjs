@@ -35,6 +35,14 @@ const fontRolesByRoute = {
     { selector: '.careers-page__body', family: 'Helvetica Neue', weight: 400 },
     { selector: '.page-kicker', family: 'Helvetica Neue', weight: 500 },
   ],
+  '/press': [
+    { selector: '.estate-wordmark', family: 'Helvetica Neue', weight: 700 },
+    { selector: '.press-intro h1', family: 'Helvetica Neue', weight: 500 },
+    { selector: '.press-lead__outlet', family: 'Helvetica Neue', weight: 700 },
+    { selector: '.press-lead h3', family: 'Helvetica Neue', weight: 500 },
+    { selector: '.press-lead__note', family: 'Helvetica Neue', weight: 400 },
+    { selector: '.press-more h3', family: 'Helvetica Neue', weight: 400 },
+  ],
   '/404': [
     { selector: '.brand-wordmark', family: 'Helvetica Neue', weight: 700 },
     { selector: '.not-found-page__main h1', family: 'Helvetica Neue', weight: 500 },
@@ -237,6 +245,8 @@ try {
     ...['/contact', '/engagements/travel-visa-platform', '/expertise', '/insights', '/engineering-and-trust', '/insights/agent-recovery'].flatMap(route =>
       [390, 1440].map(width => ({ route, width, height: width === 390 ? 844 : 1000, screenshot: route.slice(1).replaceAll('/', '-') + '-' + width + '.png' }))),
     ...[320, 859, 861, 1099, 1101, 1920].map(width => ({ route: '/engagements/logistics-review', width, height: 900 })),
+    ...[320, 390, 600, 768, 1440, 1920].map(width => ({ route: '/press', width, height: width < 768 ? 844 : 1000, screenshot: `press-${width}.png` })),
+    ...[359, 360, 480, 481, 640, 641, 760, 761, 860, 861, 1100, 1101, 2560].map(width => ({ route: '/press', width, height: 900 })),
     ...[359, 360, 480, 481, 700, 701, 760, 761, 800, 801].map(width => ({ route: '/', width, height: 844 })),
     { route: '/', width: 320, height: 844, screenshot: 'home-320.png' },
     { route: '/engagements', width: 320, height: 844, screenshot: 'engagements-320.png' },

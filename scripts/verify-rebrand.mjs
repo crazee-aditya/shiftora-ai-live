@@ -7,6 +7,7 @@ const insights = readFileSync('dist/insights/index.html', 'utf8');
 const careers = readFileSync('dist/careers/index.html', 'utf8');
 const servicePath = '/engagements/post-quantum-cryptography-migration';
 const serviceUrl = 'https://www.shiftora.ai' + servicePath;
+const press = readFileSync('dist/press/index.html', 'utf8');
 const migration = readFileSync('dist' + servicePath + '/index.html', 'utf8');
 const notFound = readFileSync('dist/404.html', 'utf8');
 const sitemap = readFileSync('dist/sitemap.xml', 'utf8');
@@ -97,6 +98,10 @@ const checks = [
   [visibleCareersText, 'those fit to be entrusted with work on which institutions depend.', 'careers standard'],
   [visibleCareersText, 'Email to apply', 'careers application instruction'],
   [careers, 'href="mailto:info@shiftora.ai">info@shiftora.ai', 'careers application email'],
+  [press, '<title>Shiftora in the Press — News Coverage and Sources</title>', 'press title'],
+  [press, '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />', 'press indexing policy'],
+  [press, '<link rel="canonical" href="https://www.shiftora.ai/press" />', 'press canonical address'],
+  [press, '<h1>Shiftora in the press</h1>', 'press heading'],
   [notFound, '<title>Page not found — Shiftora</title>', '404 title'],
   [notFound, '<meta name="robots" content="noindex, follow" />', '404 indexing policy'],
   [notFound, 'href="/">Return to Shiftora', '404 route back to the home page'],
@@ -187,7 +192,7 @@ for (const [label, pattern] of [
   ['non-American house style', /\b(?:programmes?|organisations?|prioritis(?:e|ed|es|ing)|labour|behaviours?|modelling|centres?)\b/i],
   ['AI-copy cliché', /\b(?:unlock|empower|leverage|harness|seamless|holistic|ever[- ]evolving|drive innovation)\b/i],
 ]) {
-  if (pattern.test(`${home}\n${engagements}\n${careers}`)) {
+  if (pattern.test(`${home}\n${engagements}\n${careers}\n${press}`)) {
     throw new Error(`Verification failed: public copy contains ${label}.`);
   }
 }
@@ -273,7 +278,7 @@ if (!careersPage || careersPage.url !== 'https://www.shiftora.ai/careers') {
 }
 
 const expectedPaths = ['/', '/engagements', servicePath, '/insights', '/careers',
-  '/contact', '/engineering-and-trust', '/expertise'];
+  '/contact', '/engineering-and-trust', '/expertise', '/press'];
 const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 if (new Set(locations).size !== locations.length || locations.length < 29 ||
     expectedPaths.some(path => !locations.includes('https://www.shiftora.ai' + path))) {
@@ -288,13 +293,15 @@ for (const location of locations) {
   assertJsonLd(html, path);
   for (const [,link] of html.matchAll(/<a [^>]*href="(\/[^"#?]*)/g)) {
     if (!locations.includes('https://www.shiftora.ai' + link)) throw new Error('Broken link ' + link);
+    /* Press is found by its address and through search. No page, menu or footer links to it. */
+    if (link === '/press') throw new Error('Unexpected link to /press on ' + path);
   }
 }
 const revisions = new Map([...sitemap.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/g)].map(match => [match[1], match[2]]));
 const serviceGraph = assertJsonLd(migration, 'migration service');
 const servicePage = serviceGraph.find(node => node['@type'] === 'WebPage');
 const service = serviceGraph.find(node => node['@type'] === 'Service');
-if (!servicePage?.dateModified || revisions.size !== 3 ||
+if (!servicePage?.dateModified || revisions.size !== 4 ||
     revisions.get(serviceUrl) !== servicePage.dateModified ||
     revisions.get('https://www.shiftora.ai/engagements') < servicePage.dateModified ||
     !insights.includes('"dateModified":"' + revisions.get('https://www.shiftora.ai/insights') + '"')) {
@@ -306,6 +313,45 @@ if (service?.url !== serviceUrl || service.provider?.['@id'] !== 'https://www.sh
     !securityCard.includes('href="' + servicePath + '"') ||
     !migration.slice(migration.indexOf('<body')).includes('ML-KEM (FIPS 203)')) {
   throw new Error('Verification failed: service content, attribution, canonical URL or internal link is missing.');
+}
+
+/* Coverage is credited to its publishers. Times of India and Khaleej Times come first, and every piece says what it is. */
+const pressBody = press.slice(press.indexOf('<body'));
+assertInOrder(pressBody, [
+  'Report citing Khaleej Times', 'https://timesofindia.indiatimes.com/',
+  'Original reporting', 'https://www.khaleejtimes.com/',
+  'More coverage', 'https://www.educationtimes.com/',
+], 'lead coverage');
+for (const [address, kind] of [
+  ['https://www.educationtimes.com/', 'Its quotes also appear in Khaleej Times'],
+  ['https://menafn.com/', 'Syndicated copy of the Khaleej Times article'],
+  ['https://news.nakoda.ai/', 'Secondary report citing Khaleej Times'],
+  ['https://emiratesspots.com/', 'Secondary report citing Khaleej Times'],
+  ['https://menastandard.com/', 'AI-assisted summary citing Khaleej Times'],
+  ['https://www.linkedin.com/feed/update/', 'LinkedIn post'],
+]) {
+  const row = pressBody.match(/<li>(?:(?!<li>)[^])*?<\/li>/g)?.find(item => item.includes('href="' + address));
+  if (!row?.includes(kind)) throw new Error(`Verification failed: ${address} must be listed as “${kind}”.`);
+}
+const pressPage = assertJsonLd(press, 'press page').find(node => node['@type'] === 'CollectionPage');
+const pressItems = pressPage?.mainEntity?.itemListElement ?? [];
+if (pressPage?.dateModified !== revisions.get('https://www.shiftora.ai/press') || pressItems.length < 2 ||
+    pressItems.some(({ item, position }, index) => position !== index + 1 || !item.name || !item.datePublished ||
+      !item.publisher?.name || item.headline || !pressBody.includes(item.name))) {
+  throw new Error('Verification failed: press structured data must match the coverage shown on the page.');
+}
+/* Not published when checked on December 29, 2026. Link to it only once it opens. */
+if (press.includes('businessoctagon.com')) {
+  throw new Error('Verification failed: the Business Octagon article was not available and must not be linked.');
+}
+
+/* The founder's age is never mentioned: not in copy, metadata, structured data or the text for AI assistants.
+   Links out are left aside, because an outlet's own address can't be changed. */
+const ageMention = /\b(?:teen\w*|adolescen\w*|youngest|\d{1,2}[- ]years?[- ]old|aged? \d{1,2}|at 1\d|young (?:founder|entrepreneur|man|person)s?)\b/i;
+for (const file of [...locations.map(location => new URL(location).pathname + '/index.html'), '/404.html', '/llms.txt', '/llms-full.txt']) {
+  const text = readFileSync('dist' + file, 'utf8').replace(/ href="https?:[^"]*"/g, '');
+  const mention = text.match(ageMention);
+  if (mention) throw new Error(`Verification failed: ${file} mentions an age (${mention[0]}).`);
 }
 
 /* A title set by script replaces the built one for every crawler that runs scripts. */
@@ -325,6 +371,7 @@ for (const [document, phrase, label] of [
   [llms, '(https://www.shiftora.ai/llms-full.txt)', 'llms.txt link to the full text'],
   [llmsFull, 'One platform powering visas across borders', 'llms-full.txt engagements'],
   [llmsFull, 'Engineers who think clearly and build well.', 'llms-full.txt careers'],
+  [llmsFull, 'Syndicated copy of the Khaleej Times article', 'llms-full.txt press'],
   [robots, 'Sitemap: https://www.shiftora.ai/sitemap.xml', 'robots.txt sitemap'],
   [home, '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />', 'home indexing policy'],
   [home, '<link rel="canonical" href="https://www.shiftora.ai/" />', 'home canonical address'],
