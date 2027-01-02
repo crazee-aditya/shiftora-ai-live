@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { FeaturedIn } from '../components/FeaturedIn';
 import { ESTATE_OPENING_HEADLINE, HOME_LEDE } from '../content';
 import './opening-mandate.css';
 
@@ -56,6 +57,7 @@ export default function OpeningMandate() {
           The firm<span aria-hidden="true">↓</span>
         </a>
       </div>
+      <FeaturedIn />
     </section>
   );
 }

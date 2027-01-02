@@ -283,6 +283,28 @@ export const PRESS = {
   },
 } as const;
 
+/*
+ * The logo strip at the foot of the home page's opening. Each outlet published or carried a piece about Shiftora, checked
+ * on January 2, 2027 (MSN carries the Khaleej Times article). The logos are the outlets' own, from their sites (The Times
+ * of India's and MSN's from Wikimedia Commons), and `width` and `height` are the size they are shown at. They aren't links:
+ * some of the articles' addresses mention the founder's age, and the press page is kept off the home page.
+ */
+export const FEATURED = {
+  title: 'Featured in',
+  outlets: [
+    { name: 'The Times of India', logo: '/outlets/times-of-india.svg', width: 228, height: 16 },
+    { name: 'Khaleej Times', logo: '/outlets/khaleej-times.svg', width: 187, height: 34 },
+    { name: 'Education Times', logo: '/outlets/education-times.webp', width: 209, height: 19 },
+    { name: 'Business Octagon', logo: '/outlets/business-octagon.svg', width: 111, height: 40 },
+    { name: 'FlipItMoney', logo: '/outlets/flipitmoney.svg', width: 146, height: 32 },
+    { name: 'MENAFN', logo: '/outlets/menafn.webp', width: 112, height: 28 },
+    { name: 'MENA Standard', logo: '/outlets/mena-standard.webp', width: 125, height: 34 },
+    { name: 'Emirates Spots', logo: '/outlets/emirates-spots.webp', width: 159, height: 23 },
+    { name: 'Nakoda News', logo: '/outlets/nakoda-news.webp', width: 153, height: 20 },
+    { name: 'MSN', logo: '/outlets/msn.svg', width: 84, height: 33 },
+  ],
+} as const;
+
 export const HOME_CONTACT = {
   title: 'Tell us how your business works.',
   action: 'Request appointment',

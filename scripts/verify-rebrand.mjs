@@ -345,6 +345,14 @@ if (press.includes('businessoctagon.com')) {
   throw new Error('Verification failed: the Business Octagon article was not available and must not be linked.');
 }
 
+/* The home page shows the logos of outlets that covered Shiftora, once each for screen readers and without links. */
+const featured = home.match(/<section class="featured-in"[^]*?<\/section>/)?.[0] ?? '';
+const logos = [...featured.matchAll(/<img src="(\/outlets\/[^"]+)" alt="([^"]+)"/g)];
+if (!featured.includes('>Featured in</h2>') || logos.length !== 10 || new Set(logos.map(logo => logo[2])).size !== 10 ||
+    featured.includes('<a ') || logos.some(([, file]) => !readFileSync('dist' + file).length)) {
+  throw new Error('Verification failed: the home page must show each outlet\u2019s logo once, with its name and no link.');
+}
+
 /* The founder's age is never mentioned: not in copy, metadata, structured data or the text for AI assistants.
    Links out are left aside, because an outlet's own address can't be changed. */
 const ageMention = /\b(?:teen\w*|adolescen\w*|youngest|\d{1,2}[- ]years?[- ]old|aged? \d{1,2}|at 1\d|young (?:founder|entrepreneur|man|person)s?)\b/i;
